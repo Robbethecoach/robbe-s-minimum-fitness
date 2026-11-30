@@ -1,12 +1,12 @@
 // Daily job: remind trial members 7 days and 1 day before their free days end.
-// Called by pg_cron with the CRON_SECRET header; does nothing until Brevo is set up.
+// Called daily by pg_cron with a token from Vault (checked by check_cron_token); does nothing until Brevo is set up.
 import { APP_URL, admin, json, mailLayout, sendMail } from '../_shared/common.ts';
 
 Deno.serve(async (req) => {
-  if (!Deno.env.get('CRON_SECRET') || req.headers.get('x-cron-secret') !== Deno.env.get('CRON_SECRET')) {
-    return json({ error: 'forbidden' }, 403);
-  }
   const db = admin();
+  const token = req.headers.get('x-cron-token') ?? '';
+  const { data: ok } = token ? await db.rpc('check_cron_token', { _token: token }) : { data: false };
+  if (!ok) return json({ error: 'forbidden' }, 403);
   const now = Date.now();
   const { data: trials } = await db.from('memberships').select('user_id, trial_ends_at, reminded_7_at, reminded_1_at')
     .eq('status', 'trial').gt('trial_ends_at', new Date(now).toISOString());
