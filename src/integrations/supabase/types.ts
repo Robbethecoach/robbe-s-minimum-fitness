@@ -14,8 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      referral_rewards: {
+        Row: {
+          amount_cents: number | null
+          created_at: string
+          credited_at: string | null
+          id: string
+          referred_id: string
+          referrer_id: string
+          status: string
+          stripe_balance_txn: string | null
+        }
+        Insert: {
+          amount_cents?: number | null
+          created_at?: string
+          credited_at?: string | null
+          id?: string
+          referred_id: string
+          referrer_id: string
+          status?: string
+          stripe_balance_txn?: string | null
+        }
+        Update: {
+          amount_cents?: number | null
+          created_at?: string
+          credited_at?: string | null
+          id?: string
+          referred_id?: string
+          referrer_id?: string
+          status?: string
+          stripe_balance_txn?: string | null
+        }
+        Relationships: []
+      }
       invites: {
         Row: {
+          referrer_id: string | null
           code: string
           created_at: string
           created_by: string | null
@@ -30,6 +64,7 @@ export type Database = {
           uses: number
         }
         Insert: {
+          referrer_id?: string | null
           code?: string
           created_at?: string
           created_by?: string | null
@@ -44,6 +79,7 @@ export type Database = {
           uses?: number
         }
         Update: {
+          referrer_id?: string | null
           code?: string
           created_at?: string
           created_by?: string | null
@@ -61,6 +97,7 @@ export type Database = {
       }
       memberships: {
         Row: {
+          referred_by: string | null
           cancel_at_period_end: boolean
           created_at: string
           current_period_end: string | null
@@ -75,6 +112,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          referred_by?: string | null
           cancel_at_period_end?: boolean
           created_at?: string
           current_period_end?: string | null
@@ -89,6 +127,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          referred_by?: string | null
           cancel_at_period_end?: boolean
           created_at?: string
           current_period_end?: string | null

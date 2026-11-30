@@ -26,6 +26,7 @@ interface MemberRow {
   status: string;
   trial_ends_at: string | null;
   invite_id: string | null;
+  referred_by: string | null;
 }
 
 const linkFor = (code: string) => `${window.location.origin}/invite/${code}`;
@@ -51,7 +52,7 @@ const FeedInvites = () => {
   const { data: invites = [] } = useQuery({
     queryKey: ['invites'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('invites').select('*').order('created_at', { ascending: false }).limit(200);
+      const { data, error } = await supabase.from('invites').select('*').is('referrer_id', null).order('created_at', { ascending: false }).limit(200);
       if (error) throw error;
       return data as InviteRow[];
     },
@@ -60,7 +61,7 @@ const FeedInvites = () => {
   const { data: members = [] } = useQuery({
     queryKey: ['memberships-admin'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('memberships').select('user_id, status, trial_ends_at, invite_id');
+      const { data, error } = await supabase.from('memberships').select('user_id, status, trial_ends_at, invite_id, referred_by');
       if (error) throw error;
       return data as MemberRow[];
     },
@@ -116,6 +117,7 @@ const FeedInvites = () => {
   const counts = {
     trial: members.filter((m) => m.status === 'trial' && m.trial_ends_at && new Date(m.trial_ends_at) > new Date()).length,
     paying: members.filter((m) => m.status === 'active' || m.status === 'past_due').length,
+    viaFriends: members.filter((m) => m.referred_by).length,
   };
 
   const input = 'mt-1 h-11 w-full rounded-md border border-border bg-background px-3 text-sm focus:outline-none focus:border-foreground/40';
@@ -127,9 +129,10 @@ const FeedInvites = () => {
       <p className="text-[11px] tracking-[0.14em] uppercase text-muted-foreground">Members</p>
       <h1 className="mb-6 mt-1 font-serif text-4xl italic">Invites</h1>
 
-      <div className="mb-8 grid max-w-xl grid-cols-2 gap-3">
+      <div className="mb-8 grid max-w-xl grid-cols-3 gap-3">
         <div className={tile}><p className={label}>In free days</p><p className="mt-1 text-2xl">{counts.trial}</p></div>
         <div className={tile}><p className={label}>Paying</p><p className="mt-1 text-2xl">{counts.paying}</p></div>
+        <div className={tile}><p className={label}>Via friends</p><p className="mt-1 text-2xl">{counts.viaFriends}</p></div>
       </div>
 
       <section className={`${tile} mb-10 max-w-xl p-5`}>

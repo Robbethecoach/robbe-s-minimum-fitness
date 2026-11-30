@@ -1,13 +1,13 @@
 // Signed-in member → Stripe Checkout for the monthly subscription. Free days left are kept as a Stripe trial.
-import { APP_URL, admin, cors, json, stripe, userFrom } from '../_shared/common.ts';
+import { APP_URL, PRICE_ID, admin, cors, json, stripe, userFrom } from '../_shared/common.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
     const user = await userFrom(req);
     if (!user) return json({ error: 'Sign in first.' }, 401);
-    const price = Deno.env.get('STRIPE_PRICE_ID');
-    if (!price || !Deno.env.get('STRIPE_SECRET_KEY')) return json({ error: 'Payments are not switched on yet.' }, 503);
+    const price = PRICE_ID;
+    if (!Deno.env.get('STRIPE_SECRET_KEY')) return json({ error: 'Payments are not switched on yet.' }, 503);
 
     const db = admin();
     const { data: m } = await db.from('memberships').select('*').eq('user_id', user.id).maybeSingle();

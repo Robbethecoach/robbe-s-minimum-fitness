@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { format } from 'date-fns';
 import { useMembership } from '@/hooks/useMembership';
 import { callFunction } from '@/lib/functions';
-import { PRICE_LABEL } from '@/lib/membership';
+import { PRICE_CENTS, PRICE_LABEL, PRICE_MONTHS, PRICE_PERIOD, euros } from '@/lib/membership';
+import ReferralCard from '@/components/ReferralCard';
 
 const POINTS = [
   'Your plan, adapted to your focus and your week',
@@ -76,8 +77,11 @@ const Membership = () => {
 
         {(state.kind === 'trial' || state.kind === 'none' || state.kind === 'ending') && !justPaid && (
           <div className="mt-10 rounded-xl border border-border bg-card p-6">
-            <p className="font-serif italic text-4xl">{PRICE_LABEL}<span className="ml-1 font-sans not-italic text-sm text-muted-foreground">/ month</span></p>
-            <p className="mt-1 text-[12px] text-muted-foreground">VAT included · cancel any time</p>
+            <p className="text-[11px] tracking-[0.1em] uppercase text-accent">Founding member price</p>
+            <p className="mt-2 font-serif italic text-4xl">{PRICE_LABEL}<span className="ml-1 font-sans not-italic text-sm text-muted-foreground">/ {PRICE_PERIOD}</span></p>
+            <p className="mt-1 text-[12px] text-muted-foreground">
+              That's {euros(Math.round(PRICE_CENTS / PRICE_MONTHS))} a month · VAT included · stays this price as long as you're a member
+            </p>
             <ul className="mt-5 space-y-2 text-sm">
               {POINTS.map((p) => <li key={p} className="flex gap-2"><span className="text-accent">—</span>{p}</li>)}
             </ul>
@@ -94,6 +98,8 @@ const Membership = () => {
         )}
 
         {error && <p className="mt-4 text-center text-sm text-destructive">{error}</p>}
+
+        {state.kind !== 'admin' && state.kind !== 'none' && <ReferralCard />}
         <p className="mt-10 text-center text-[11px] text-muted-foreground">Payments are handled by Stripe. Your card never touches this app.</p>
       </div>
     </div>

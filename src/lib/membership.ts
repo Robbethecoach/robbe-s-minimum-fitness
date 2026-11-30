@@ -1,7 +1,17 @@
 /** Membership rules shown in the app. The server (has_access) is the source of truth. */
 
-/** PLACEHOLDER until Robbe confirms the price; Stripe holds the real amount. */
-export const PRICE_LABEL = '€75';
+/** Founding price (decided 30 Nov): €250 incl. VAT every 6 months. Stripe holds the real amount. */
+export const PRICE_CENTS = 25000;
+export const PRICE_MONTHS = 6;
+export const PRICE_LABEL = '€250';
+export const PRICE_PERIOD = '6 months';
+
+/** Referrals: the friend gets free days, the inviter half a month off their next payment. */
+export const REFERRAL_FREE_DAYS = 28;
+export const referralCreditCents = (priceCents = PRICE_CENTS, months = PRICE_MONTHS) => Math.round(priceCents / months / 2);
+
+export const euros = (cents: number) =>
+  `€${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2).replace('.', ',')}`;
 export const DEFAULT_FREE_DAYS = 28;
 
 export interface MembershipRow {

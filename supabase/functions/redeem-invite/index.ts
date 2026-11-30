@@ -16,11 +16,11 @@ Deno.serve(async (req) => {
     const db = admin();
 
     if (action === 'check') {
-      const { data: inv } = await db.from('invites').select('email, free_days, max_uses, uses, expires_at, revoked').eq('code', code).maybeSingle();
+      const { data: inv } = await db.from('invites').select('email, free_days, max_uses, uses, expires_at, revoked, referrer_id').eq('code', code).maybeSingle();
       if (!inv || inv.revoked) return json({ valid: false, error: MESSAGES.invite_invalid });
       if (new Date(inv.expires_at) < new Date()) return json({ valid: false, error: MESSAGES.invite_expired });
       if (inv.uses >= inv.max_uses) return json({ valid: false, error: MESSAGES.invite_used });
-      return json({ valid: true, email: inv.email, freeDays: inv.free_days });
+      return json({ valid: true, email: inv.email, freeDays: inv.free_days, fromFriend: !!inv.referrer_id });
     }
 
     const cleanEmail = String(email ?? '').trim().toLowerCase();
@@ -42,9 +42,12 @@ Deno.serve(async (req) => {
 
     const trialEnds = new Date(Date.now() + inv.free_days * 86400000).toISOString();
     const { error: memberError } = await db.from('memberships').insert({
-      user_id: created.user.id, status: 'trial', trial_ends_at: trialEnds, invite_id: inv.id,
+      user_id: created.user.id, status: 'trial', trial_ends_at: trialEnds, invite_id: inv.id, referred_by: inv.referrer_id ?? null,
     });
     if (memberError) throw memberError;
+    if (inv.referrer_id) {
+      await db.from('referral_rewards').insert({ referrer_id: inv.referrer_id, referred_id: created.user.id });
+    }
 
     return json({ ok: true, trialEndsAt: trialEnds });
   } catch (e) {

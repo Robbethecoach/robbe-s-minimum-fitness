@@ -3,6 +3,15 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
 export const APP_URL = Deno.env.get('APP_URL') ?? 'https://app.robbethecoach.com';
 
+/** Founding price: €250 incl. VAT every 6 months (Stripe product "Minimum Fitness"). Not secret. */
+export const PRICE_ID = Deno.env.get('STRIPE_PRICE_ID') ?? 'price_1UhPzv4rmkZWzqt2Dp1b1Glc';
+/** Customer portal settings branded for Minimum Fitness (the account default is HONE's). */
+export const PORTAL_CONFIG = Deno.env.get('STRIPE_PORTAL_CONFIG') ?? 'bpc_1UhQ0f4rmkZWzqt2yZfEBdEy';
+
+/** Referrals: the friend gets 28 free days; the inviter gets half a month (€250 / 6 / 2) off the next invoice. */
+export const REFERRAL_FREE_DAYS = 28;
+export const REFERRAL_CREDIT_CENTS = Math.round(25000 / 6 / 2);
+
 export const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -36,12 +45,16 @@ const encode = (obj: Record<string, unknown>, prefix = ''): string[] =>
     return [`${encodeURIComponent(key)}=${encodeURIComponent(String(v))}`];
   });
 
-export const stripe = async (path: string, params?: Record<string, unknown>, method = 'POST') => {
+export const stripe = async (path: string, params?: Record<string, unknown>, method = 'POST', idempotencyKey?: string) => {
   const key = Deno.env.get('STRIPE_SECRET_KEY');
   if (!key) throw new Error('stripe_not_configured');
   const res = await fetch(`https://api.stripe.com/v1/${path}`, {
     method,
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+    headers: {
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/x-www-form-urlencoded',
+      ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
+    },
     body: method === 'GET' ? undefined : encode(params ?? {}).join('&'),
   });
   const body = await res.json();

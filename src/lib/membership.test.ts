@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accessState, hasAccess } from './membership';
+import { accessState, euros, hasAccess, referralCreditCents } from './membership';
 
 const base = { trial_ends_at: null, current_period_end: null, cancel_at_period_end: false, stripe_customer_id: null, stripe_subscription_id: null };
 const now = new Date('2026-12-01T12:00:00Z');
@@ -24,5 +24,15 @@ describe('membership access', () => {
   });
   it('no membership means no access', () => {
     expect(hasAccess(accessState(null, false, now))).toBe(false);
+  });
+});
+
+describe('founding price and referrals', () => {
+  it('gives the inviter half a month of the 6-month price', () => {
+    expect(referralCreditCents()).toBe(2083);
+  });
+  it('formats euros the Belgian way', () => {
+    expect(euros(2083)).toBe('€20,83');
+    expect(euros(25000)).toBe('€250');
   });
 });

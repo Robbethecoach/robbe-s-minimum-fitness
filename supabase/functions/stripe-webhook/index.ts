@@ -1,5 +1,5 @@
 // Stripe → memberships. Verifies the Stripe signature, then mirrors the subscription state.
-import { admin, stripe } from '../_shared/common.ts';
+import { APP_URL, REFERRAL_CREDIT_CENTS, admin, mailLayout, sendMail, stripe } from '../_shared/common.ts';
 
 const TOLERANCE_SEC = 300;
 
@@ -42,6 +42,54 @@ const syncSubscription = async (sub: any, fallbackUserId?: string) => {
   });
 };
 
+/** A referred member paid for real: give the inviter their credit, once. */
+// deno-lint-ignore no-explicit-any
+const rewardReferrer = async (invoice: any) => {
+  if (!invoice.amount_paid || invoice.amount_paid <= 0) return;
+  const db = admin();
+  const { data: payer } = await db.from('memberships').select('user_id, referred_by').eq('stripe_customer_id', invoice.customer).maybeSingle();
+  if (!payer?.referred_by) return;
+
+  // Claim the reward first so a retried webhook can't credit twice.
+  const { data: reward } = await db.from('referral_rewards')
+    .update({ status: 'credited', credited_at: new Date().toISOString(), amount_cents: REFERRAL_CREDIT_CENTS })
+    .eq('referred_id', payer.user_id).eq('status', 'joined').select().maybeSingle();
+  if (!reward) return;
+
+  try {
+    const { data: inviter } = await db.from('memberships').select('user_id, stripe_customer_id').eq('user_id', reward.referrer_id).maybeSingle();
+    if (!inviter) return; // the coach's own link: nothing to credit
+    const { data: u } = await db.auth.admin.getUserById(reward.referrer_id);
+    let customer = inviter.stripe_customer_id as string | null;
+    if (!customer) {
+      const c = await stripe('customers', { email: u.user?.email, metadata: { user_id: reward.referrer_id, app: 'minimum-fitness' } }, 'POST', `customer-${reward.referrer_id}`);
+      customer = c.id;
+      await db.from('memberships').update({ stripe_customer_id: customer, updated_at: new Date().toISOString() }).eq('user_id', reward.referrer_id);
+    }
+    // A negative customer balance is taken off the next invoice automatically.
+    const txn = await stripe(`customers/${customer}/balance_transactions`, {
+      amount: -REFERRAL_CREDIT_CENTS,
+      currency: 'eur',
+      description: 'Referral: a friend joined Minimum Fitness',
+      metadata: { referral_reward_id: reward.id },
+    }, 'POST', `referral-${reward.id}`);
+    await db.from('referral_rewards').update({ stripe_balance_txn: txn.id }).eq('id', reward.id);
+
+    if (u.user?.email) {
+      const euros = (REFERRAL_CREDIT_CENTS / 100).toFixed(2).replace('.', ',');
+      await sendMail(u.user.email, `Your friend joined: €${euros} off your next payment`, mailLayout(
+        'Thanks for spreading it.',
+        `<p>A friend you invited just started their membership. <b>€${euros}</b> comes off your next payment, automatically.</p><p>Robbe</p>`,
+        { label: 'Invite another friend', url: `${APP_URL}/membership` },
+      )).catch((e) => console.error('referral mail', e));
+    }
+  } catch (e) {
+    // Put it back so the next webhook retry tries again.
+    await db.from('referral_rewards').update({ status: 'joined', credited_at: null }).eq('id', reward.id);
+    throw e;
+  }
+};
+
 Deno.serve(async (req) => {
   const payload = await req.text();
   const secret = Deno.env.get('STRIPE_WEBHOOK_SECRET');
@@ -61,6 +109,9 @@ Deno.serve(async (req) => {
       case 'customer.subscription.updated':
       case 'customer.subscription.deleted':
         await syncSubscription(obj);
+        break;
+      case 'invoice.paid':
+        await rewardReferrer(obj);
         break;
     }
     return new Response('ok');
