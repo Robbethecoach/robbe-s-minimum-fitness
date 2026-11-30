@@ -13,8 +13,7 @@ Deno.serve(async (req) => {
     const db = admin();
     const { data: spotsLeft } = await db.rpc('founding_spots_left');
     const founding = (spotsLeft ?? 0) > 0;
-    const plan: PlanKey | null = founding ? (period === '6m' ? 'founding-6m' : 'founding-4w') : period === '4w' ? 'regular-4w' : null;
-    if (!plan) return json({ error: 'The 6-month plan is not available right now. Choose every 4 weeks.' }, 400);
+    const plan: PlanKey = founding ? (period === '6m' ? 'founding-6m' : 'founding-4w') : period === '6m' ? 'regular-6m' : 'regular-4w';
     const price = PLANS[plan].priceId;
     const { data: m } = await db.from('memberships').select('*').eq('user_id', user.id).maybeSingle();
     if (m && ['active', 'past_due'].includes(m.status) && m.stripe_subscription_id) {

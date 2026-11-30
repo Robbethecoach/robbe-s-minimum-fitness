@@ -119,7 +119,7 @@ const Membership = () => {
             </div>
             <p className="mt-3 text-[12px] text-muted-foreground">
               VAT included{founding ? ' · your price stays the same as long as you\'re a member' : ''}
-              {founding ? ` · after ${FOUNDING_LIMIT} members the price goes to ${euros(PLAN_PRICES.regular['4w'])} every 4 weeks` : ''}
+              {founding ? ` · after ${FOUNDING_LIMIT} members the price goes to ${euros(PLAN_PRICES.regular['4w'])} every 4 weeks or ${euros(PLAN_PRICES.regular['6m'])} every 6 months` : ''}
             </p>
             <ul className="mt-5 space-y-2 text-sm">
               {POINTS.map((p) => <li key={p} className="flex gap-2"><span className="text-accent">—</span>{p}</li>)}

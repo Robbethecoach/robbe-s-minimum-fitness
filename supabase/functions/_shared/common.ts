@@ -12,6 +12,7 @@ export const PLANS = {
   'founding-4w': { priceId: 'price_1UhXTN4rmkZWzqt2WZhDWxHU', cents: 4900, months: 1 },
   'founding-6m': { priceId: 'price_1UhPzv4rmkZWzqt2Dp1b1Glc', cents: 25000, months: 6 },
   'regular-4w': { priceId: 'price_1UhXTO4rmkZWzqt2dycDb3bu', cents: 7500, months: 1 },
+  'regular-6m': { priceId: 'price_1UhXaB4rmkZWzqt2SFgtHecz', cents: 40000, months: 6 },
 } as const;
 export type PlanKey = keyof typeof PLANS;
 export const FOUNDING_LIMIT = 50;
@@ -23,7 +24,7 @@ export const PORTAL_CONFIG = Deno.env.get('STRIPE_PORTAL_CONFIG') ?? 'bpc_1UhQ0f
 
 /**
  * Referrals: the friend gets 28 free days; the inviter gets half a month off their next payment,
- * based on the inviter's own plan (€24.50 on €49/4 weeks, €20.83 on €250/6 months, €37.50 on €75/4 weeks).
+ * based on the inviter's own plan (€24.50 on €49/4 weeks, €20.83 on €250/6 months, €37.50 on €75/4 weeks, €33.33 on €400/6 months).
  * Inviters without a plan yet get the founding 4-weekly amount.
  */
 export const REFERRAL_FREE_DAYS = 28;

@@ -2,14 +2,14 @@
 
 /**
  * Plans (decided 30 Nov). Founding prices for the first 50 paying members, who keep them for as long as they stay.
- * After 50: €75 every 4 weeks for new members; the 6-month plan is founding only for now.
+ * After 50: €75 every 4 weeks or €400 every 6 months for new members.
  * Stripe holds the real amounts; these mirror them for display.
  */
 export type Period = '4w' | '6m';
 export const FOUNDING_LIMIT = 50;
 export const PLAN_PRICES = {
   founding: { '4w': 4900, '6m': 25000 },
-  regular: { '4w': 7500, '6m': null },
+  regular: { '4w': 7500, '6m': 40000 },
 } as const;
 export const PERIOD_LABEL: Record<Period, string> = { '4w': 'every 4 weeks', '6m': 'every 6 months' };
 export const PERIOD_MONTHS: Record<Period, number> = { '4w': 1, '6m': 6 };

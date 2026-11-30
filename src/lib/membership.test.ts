@@ -32,6 +32,7 @@ describe('founding price and referrals', () => {
     expect(referralCreditCents(25000, '6m')).toBe(2083);
     expect(referralCreditCents(4900, '4w')).toBe(2450);
     expect(referralCreditCents(7500, '4w')).toBe(3750);
+    expect(referralCreditCents(40000, '6m')).toBe(3333);
   });
   it('compares plans per month', () => {
     expect(perMonthCents(25000, '6m')).toBe(4167);
