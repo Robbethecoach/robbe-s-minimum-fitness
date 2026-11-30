@@ -1,15 +1,21 @@
-// Signed-in member → Stripe Checkout for the monthly subscription. Free days left are kept as a Stripe trial.
-import { APP_URL, PRICE_ID, admin, cors, json, stripe, userFrom } from '../_shared/common.ts';
+// Signed-in member → Stripe Checkout for the 4-weekly or 6-monthly plan. Free days left are kept as a Stripe trial.
+import { APP_URL, PLANS, type PlanKey, admin, cors, json, stripe, userFrom } from '../_shared/common.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
     const user = await userFrom(req);
     if (!user) return json({ error: 'Sign in first.' }, 401);
-    const price = PRICE_ID;
     if (!Deno.env.get('STRIPE_SECRET_KEY')) return json({ error: 'Payments are not switched on yet.' }, 503);
+    const body = await req.json().catch(() => ({}));
+    const period = body?.period === '6m' ? '6m' : '4w';
 
     const db = admin();
+    const { data: spotsLeft } = await db.rpc('founding_spots_left');
+    const founding = (spotsLeft ?? 0) > 0;
+    const plan: PlanKey | null = founding ? (period === '6m' ? 'founding-6m' : 'founding-4w') : period === '4w' ? 'regular-4w' : null;
+    if (!plan) return json({ error: 'The 6-month plan is not available right now. Choose every 4 weeks.' }, 400);
+    const price = PLANS[plan].priceId;
     const { data: m } = await db.from('memberships').select('*').eq('user_id', user.id).maybeSingle();
     if (m && ['active', 'past_due'].includes(m.status) && m.stripe_subscription_id) {
       return json({ error: 'You already have a subscription. Use "Manage billing".' }, 400);
@@ -38,7 +44,7 @@ Deno.serve(async (req) => {
       automatic_tax: { enabled: true },
       customer_update: { address: 'auto', name: 'auto' },
       tax_id_collection: { enabled: true },
-      subscription_data: { metadata: { user_id: user.id }, ...(keepTrial ? { trial_end: trialEnd } : {}) },
+      subscription_data: { metadata: { user_id: user.id, plan }, ...(keepTrial ? { trial_end: trialEnd } : {}) },
     });
     return json({ url: session.url });
   } catch (e) {

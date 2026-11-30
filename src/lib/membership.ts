@@ -1,14 +1,25 @@
 /** Membership rules shown in the app. The server (has_access) is the source of truth. */
 
-/** Founding price (decided 30 Nov): €250 incl. VAT every 6 months. Stripe holds the real amount. */
-export const PRICE_CENTS = 25000;
-export const PRICE_MONTHS = 6;
-export const PRICE_LABEL = '€250';
-export const PRICE_PERIOD = '6 months';
+/**
+ * Plans (decided 30 Nov). Founding prices for the first 50 paying members, who keep them for as long as they stay.
+ * After 50: €75 every 4 weeks for new members; the 6-month plan is founding only for now.
+ * Stripe holds the real amounts; these mirror them for display.
+ */
+export type Period = '4w' | '6m';
+export const FOUNDING_LIMIT = 50;
+export const PLAN_PRICES = {
+  founding: { '4w': 4900, '6m': 25000 },
+  regular: { '4w': 7500, '6m': null },
+} as const;
+export const PERIOD_LABEL: Record<Period, string> = { '4w': 'every 4 weeks', '6m': 'every 6 months' };
+export const PERIOD_MONTHS: Record<Period, number> = { '4w': 1, '6m': 6 };
 
-/** Referrals: the friend gets free days, the inviter half a month off their next payment. */
+/** Price per 4 weeks / month equivalent, for comparing plans. */
+export const perMonthCents = (cents: number, period: Period) => Math.round(cents / PERIOD_MONTHS[period]);
+
+/** Referrals: the friend gets free days, the inviter half a month of their own plan off the next payment. */
 export const REFERRAL_FREE_DAYS = 28;
-export const referralCreditCents = (priceCents = PRICE_CENTS, months = PRICE_MONTHS) => Math.round(priceCents / months / 2);
+export const referralCreditCents = (cents: number, period: Period) => Math.round(cents / PERIOD_MONTHS[period] / 2);
 
 export const euros = (cents: number) =>
   `€${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2).replace('.', ',')}`;

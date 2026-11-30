@@ -8,6 +8,7 @@ interface Referral {
   code: string;
   freeDays: number;
   creditCents: number;
+  plan: string | null;
   joined: number;
   paying: number;
   earnedCents: number;
@@ -47,7 +48,8 @@ const ReferralCard = () => {
       <p className="text-[12px] tracking-[0.08em] uppercase font-medium">Invite a friend</p>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
         Your friend gets <span className="text-foreground">{data.freeDays} days free</span>. When they start their membership,
-        you get <span className="text-foreground">{euros(data.creditCents)} off</span> your next payment: half a month, for every friend.
+        you get <span className="text-foreground">half a month off</span> your next payment, for every friend
+        {data.plan ? <> ({euros(data.creditCents)} on your plan).</> : <> ({euros(data.creditCents)} on the 4-weekly plan).</>}
       </p>
       <div className="mt-4 flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2.5">
         <span className="min-w-0 flex-1 truncate text-[13px]">{url.replace(/^https?:\/\//, '')}</span>

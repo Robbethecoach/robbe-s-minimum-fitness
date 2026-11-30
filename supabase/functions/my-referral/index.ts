@@ -1,5 +1,5 @@
 // Signed-in member: their personal invite link for friends, and how it's going.
-import { REFERRAL_CREDIT_CENTS, REFERRAL_FREE_DAYS, admin, cors, json, userFrom } from '../_shared/common.ts';
+import { REFERRAL_FREE_DAYS, admin, cors, json, referralCreditCents, userFrom } from '../_shared/common.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -28,12 +28,14 @@ Deno.serve(async (req) => {
       }
     }
 
+    const { data: mine } = await db.from('memberships').select('plan').eq('user_id', user.id).maybeSingle();
     const { data: rewards } = await db.from('referral_rewards').select('status, amount_cents').eq('referrer_id', user.id);
     const credited = (rewards ?? []).filter((r) => r.status === 'credited');
     return json({
       code: link!.code,
       freeDays: REFERRAL_FREE_DAYS,
-      creditCents: REFERRAL_CREDIT_CENTS,
+      creditCents: referralCreditCents(mine?.plan),
+      plan: mine?.plan ?? null,
       joined: rewards?.length ?? 0,
       paying: credited.length,
       earnedCents: credited.reduce((sum, r) => sum + (r.amount_cents ?? 0), 0),

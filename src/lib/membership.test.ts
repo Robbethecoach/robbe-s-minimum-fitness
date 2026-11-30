@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accessState, euros, hasAccess, referralCreditCents } from './membership';
+import { accessState, euros, hasAccess, perMonthCents, referralCreditCents } from './membership';
 
 const base = { trial_ends_at: null, current_period_end: null, cancel_at_period_end: false, stripe_customer_id: null, stripe_subscription_id: null };
 const now = new Date('2026-12-01T12:00:00Z');
@@ -28,8 +28,14 @@ describe('membership access', () => {
 });
 
 describe('founding price and referrals', () => {
-  it('gives the inviter half a month of the 6-month price', () => {
-    expect(referralCreditCents()).toBe(2083);
+  it('gives the inviter half a month of their own plan', () => {
+    expect(referralCreditCents(25000, '6m')).toBe(2083);
+    expect(referralCreditCents(4900, '4w')).toBe(2450);
+    expect(referralCreditCents(7500, '4w')).toBe(3750);
+  });
+  it('compares plans per month', () => {
+    expect(perMonthCents(25000, '6m')).toBe(4167);
+    expect(perMonthCents(4900, '4w')).toBe(4900);
   });
   it('formats euros the Belgian way', () => {
     expect(euros(2083)).toBe('€20,83');

@@ -97,6 +97,7 @@ export type Database = {
       }
       memberships: {
         Row: {
+          plan: string | null
           referred_by: string | null
           cancel_at_period_end: boolean
           created_at: string
@@ -112,6 +113,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          plan?: string | null
           referred_by?: string | null
           cancel_at_period_end?: boolean
           created_at?: string
@@ -127,6 +129,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          plan?: string | null
           referred_by?: string | null
           cancel_at_period_end?: boolean
           created_at?: string
@@ -1197,6 +1200,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      founding_spots_left: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       has_access: {
         Args: { _user_id: string }
         Returns: boolean

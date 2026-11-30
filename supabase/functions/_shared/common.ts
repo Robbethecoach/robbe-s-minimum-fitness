@@ -3,14 +3,34 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
 export const APP_URL = Deno.env.get('APP_URL') ?? 'https://app.robbethecoach.com';
 
-/** Founding price: €250 incl. VAT every 6 months (Stripe product "Minimum Fitness"). Not secret. */
-export const PRICE_ID = Deno.env.get('STRIPE_PRICE_ID') ?? 'price_1UhPzv4rmkZWzqt2Dp1b1Glc';
+/**
+ * Prices (Stripe product "Minimum Fitness", VAT incl.). Not secret.
+ * Founding prices for the first 50 paying members, who keep them; after that new members pay the regular price.
+ * `months` = how many "months" one payment covers (4 weeks counts as one), used for the referral credit.
+ */
+export const PLANS = {
+  'founding-4w': { priceId: 'price_1UhXTN4rmkZWzqt2WZhDWxHU', cents: 4900, months: 1 },
+  'founding-6m': { priceId: 'price_1UhPzv4rmkZWzqt2Dp1b1Glc', cents: 25000, months: 6 },
+  'regular-4w': { priceId: 'price_1UhXTO4rmkZWzqt2dycDb3bu', cents: 7500, months: 1 },
+} as const;
+export type PlanKey = keyof typeof PLANS;
+export const FOUNDING_LIMIT = 50;
+
+export const planForPriceId = (priceId?: string | null): PlanKey | null =>
+  (Object.keys(PLANS) as PlanKey[]).find((k) => PLANS[k].priceId === priceId) ?? null;
 /** Customer portal settings branded for Minimum Fitness (the account default is HONE's). */
 export const PORTAL_CONFIG = Deno.env.get('STRIPE_PORTAL_CONFIG') ?? 'bpc_1UhQ0f4rmkZWzqt2yZfEBdEy';
 
-/** Referrals: the friend gets 28 free days; the inviter gets half a month (€250 / 6 / 2) off the next invoice. */
+/**
+ * Referrals: the friend gets 28 free days; the inviter gets half a month off their next payment,
+ * based on the inviter's own plan (€24.50 on €49/4 weeks, €20.83 on €250/6 months, €37.50 on €75/4 weeks).
+ * Inviters without a plan yet get the founding 4-weekly amount.
+ */
 export const REFERRAL_FREE_DAYS = 28;
-export const REFERRAL_CREDIT_CENTS = Math.round(25000 / 6 / 2);
+export const referralCreditCents = (plan?: string | null) => {
+  const p = PLANS[(plan as PlanKey) ?? 'founding-4w'] ?? PLANS['founding-4w'];
+  return Math.round(p.cents / p.months / 2);
+};
 
 export const cors = {
   'Access-Control-Allow-Origin': '*',

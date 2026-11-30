@@ -1,5 +1,5 @@
 // Stripe → memberships. Verifies the Stripe signature, then mirrors the subscription state.
-import { APP_URL, REFERRAL_CREDIT_CENTS, admin, mailLayout, sendMail, stripe } from '../_shared/common.ts';
+import { APP_URL, admin, mailLayout, planForPriceId, referralCreditCents, sendMail, stripe } from '../_shared/common.ts';
 
 const TOLERANCE_SEC = 300;
 
@@ -31,6 +31,7 @@ const syncSubscription = async (sub: any, fallbackUserId?: string) => {
   }
   if (!userId) return console.warn('No member for customer', sub.customer);
   const periodEnd = sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end;
+  const plan = planForPriceId(sub.items?.data?.[0]?.price?.id);
   await db.from('memberships').upsert({
     user_id: userId,
     status,
@@ -38,6 +39,7 @@ const syncSubscription = async (sub: any, fallbackUserId?: string) => {
     stripe_subscription_id: sub.id,
     current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
     cancel_at_period_end: !!sub.cancel_at_period_end,
+    ...(plan ? { plan } : {}),
     updated_at: new Date().toISOString(),
   });
 };
@@ -50,9 +52,13 @@ const rewardReferrer = async (invoice: any) => {
   const { data: payer } = await db.from('memberships').select('user_id, referred_by').eq('stripe_customer_id', invoice.customer).maybeSingle();
   if (!payer?.referred_by) return;
 
+  // Half a month of the inviter's own plan.
+  const { data: inviterPlan } = await db.from('memberships').select('plan').eq('user_id', payer.referred_by).maybeSingle();
+  const credit = referralCreditCents(inviterPlan?.plan);
+
   // Claim the reward first so a retried webhook can't credit twice.
   const { data: reward } = await db.from('referral_rewards')
-    .update({ status: 'credited', credited_at: new Date().toISOString(), amount_cents: REFERRAL_CREDIT_CENTS })
+    .update({ status: 'credited', credited_at: new Date().toISOString(), amount_cents: credit })
     .eq('referred_id', payer.user_id).eq('status', 'joined').select().maybeSingle();
   if (!reward) return;
 
@@ -68,7 +74,7 @@ const rewardReferrer = async (invoice: any) => {
     }
     // A negative customer balance is taken off the next invoice automatically.
     const txn = await stripe(`customers/${customer}/balance_transactions`, {
-      amount: -REFERRAL_CREDIT_CENTS,
+      amount: -credit,
       currency: 'eur',
       description: 'Referral: a friend joined Minimum Fitness',
       metadata: { referral_reward_id: reward.id },
@@ -76,7 +82,7 @@ const rewardReferrer = async (invoice: any) => {
     await db.from('referral_rewards').update({ stripe_balance_txn: txn.id }).eq('id', reward.id);
 
     if (u.user?.email) {
-      const euros = (REFERRAL_CREDIT_CENTS / 100).toFixed(2).replace('.', ',');
+      const euros = (credit / 100).toFixed(2).replace('.', ',');
       await sendMail(u.user.email, `Your friend joined: €${euros} off your next payment`, mailLayout(
         'Thanks for spreading it.',
         `<p>A friend you invited just started their membership. <b>€${euros}</b> comes off your next payment, automatically.</p><p>Robbe</p>`,

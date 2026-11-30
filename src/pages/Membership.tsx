@@ -3,7 +3,9 @@ import { useSearchParams } from 'react-router-dom';
 import { format } from 'date-fns';
 import { useMembership } from '@/hooks/useMembership';
 import { callFunction } from '@/lib/functions';
-import { PRICE_CENTS, PRICE_LABEL, PRICE_MONTHS, PRICE_PERIOD, euros } from '@/lib/membership';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { FOUNDING_LIMIT, PERIOD_LABEL, PLAN_PRICES, type Period, euros, perMonthCents } from '@/lib/membership';
 import ReferralCard from '@/components/ReferralCard';
 
 const POINTS = [
@@ -20,6 +22,20 @@ const Membership = () => {
   const justPaid = params.get('paid') === '1';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [period, setPeriod] = useState<Period>('4w');
+
+  const { data: spotsLeft } = useQuery({
+    queryKey: ['founding-spots'],
+    queryFn: async () => {
+      const { data, error: rpcError } = await supabase.rpc('founding_spots_left');
+      if (rpcError) throw rpcError;
+      return data as number;
+    },
+    staleTime: 60_000,
+  });
+  const founding = (spotsLeft ?? 1) > 0;
+  const prices = founding ? PLAN_PRICES.founding : PLAN_PRICES.regular;
+  const periods = (['4w', '6m'] as Period[]).filter((p) => prices[p] !== null);
 
   // Stripe's webhook can land a few seconds after the redirect: poll briefly.
   useEffect(() => {
@@ -33,7 +49,7 @@ const Membership = () => {
     setBusy(true);
     setError('');
     try {
-      const { url } = await callFunction<{ url: string }>(fn, {});
+      const { url } = await callFunction<{ url: string }>(fn, fn === 'create-checkout' ? { period } : {});
       window.location.href = url;
     } catch (e) {
       setError((e as Error).message);
@@ -77,10 +93,33 @@ const Membership = () => {
 
         {(state.kind === 'trial' || state.kind === 'none' || state.kind === 'ending') && !justPaid && (
           <div className="mt-10 rounded-xl border border-border bg-card p-6">
-            <p className="text-[11px] tracking-[0.1em] uppercase text-accent">Founding member price</p>
-            <p className="mt-2 font-serif italic text-4xl">{PRICE_LABEL}<span className="ml-1 font-sans not-italic text-sm text-muted-foreground">/ {PRICE_PERIOD}</span></p>
-            <p className="mt-1 text-[12px] text-muted-foreground">
-              That's {euros(Math.round(PRICE_CENTS / PRICE_MONTHS))} a month · VAT included · stays this price as long as you're a member
+            {founding && (
+              <p className="text-[11px] tracking-[0.1em] uppercase text-accent">
+                Founding member price{spotsLeft !== undefined ? ` · ${spotsLeft} of ${FOUNDING_LIMIT} spots left` : ''}
+              </p>
+            )}
+            <div className={`${founding ? 'mt-4' : ''} grid gap-2 ${periods.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+              {periods.map((p) => {
+                const cents = prices[p] as number;
+                const selected = period === p || periods.length === 1;
+                return (
+                  <button
+                    key={p}
+                    onClick={() => setPeriod(p)}
+                    className={`rounded-lg border p-4 text-left transition-colors ${selected ? 'border-foreground bg-background' : 'border-border'}`}
+                  >
+                    <p className="text-[11px] tracking-[0.08em] uppercase text-muted-foreground">{PERIOD_LABEL[p]}</p>
+                    <p className="mt-1 font-serif italic text-3xl">{euros(cents)}</p>
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      {p === '6m' ? `${euros(perMonthCents(cents, p))} a month` : 'cancel any time'}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-3 text-[12px] text-muted-foreground">
+              VAT included{founding ? ' · your price stays the same as long as you\'re a member' : ''}
+              {founding ? ` · after ${FOUNDING_LIMIT} members the price goes to ${euros(PLAN_PRICES.regular['4w'])} every 4 weeks` : ''}
             </p>
             <ul className="mt-5 space-y-2 text-sm">
               {POINTS.map((p) => <li key={p} className="flex gap-2"><span className="text-accent">—</span>{p}</li>)}
