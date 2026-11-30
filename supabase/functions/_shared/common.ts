@@ -70,7 +70,7 @@ export const sendMail = async (to: string, subject: string, html: string) => {
     method: 'POST',
     headers: { 'api-key': key, 'Content-Type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({
-      sender: { name: 'Robbe — robbethecoach', email: Deno.env.get('MAIL_FROM') ?? 'robbe@robbethecoach.com' },
+      sender: { name: 'Robbe — robbethecoach', email: Deno.env.get('MAIL_FROM') ?? 'hello@robbethecoach.com' },
       replyTo: { email: Deno.env.get('MAIL_REPLY_TO') ?? 'robbe@zweet.club' },
       to: [{ email: to }],
       subject,
