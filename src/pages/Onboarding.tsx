@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { MAX_DAYS, MIN_DAYS, SESSION_NAMES, planWeek } from '@/lib/allocation';
 import { planForNewMember } from '@/lib/blocks';
+import { LEGAL_VERSION } from '@/lib/legal';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 // Level is measured from the weights logged in week 1, so there's no experience question.
@@ -45,6 +46,9 @@ const Onboarding = () => {
   const [goal, setGoal] = useState('');
   const [redFlags, setRedFlags] = useState<string[]>([]);
   const [noRedFlags, setNoRedFlags] = useState(false);
+  // Two separate ticks: terms + privacy, and explicit consent for health data (GDPR art. 9).
+  const [termsOk, setTermsOk] = useState(false);
+  const [healthOk, setHealthOk] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -81,6 +85,10 @@ const Onboarding = () => {
       setError('Please answer all questions.');
       return;
     }
+    if (!termsOk || !healthOk) {
+      setError('Tick both boxes at the bottom to start. The plan is built from your health and training data.');
+      return;
+    }
     setError('');
     setLoading(true);
 
@@ -94,6 +102,9 @@ const Onboarding = () => {
       goal: goal.trim() || null,
       onboarding_completed: true,
       training_start_date: new Date().toISOString().split('T')[0],
+      terms_accepted_at: new Date().toISOString(),
+      health_consent_at: new Date().toISOString(),
+      legal_version: LEGAL_VERSION,
     }, { onConflict: 'user_id' });
 
     if (dbError) {
@@ -300,6 +311,25 @@ const Onboarding = () => {
               Please check with your GP or physio before you start training.
             </p>
           )}
+        </div>
+
+        {/* Consent */}
+        <div className="mb-8 space-y-4 rounded-xl border border-border p-5">
+          <label className="flex items-start gap-3 text-[13px] leading-relaxed">
+            <input type="checkbox" checked={termsOk} onChange={(e) => setTermsOk(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[hsl(var(--accent))]" />
+            <span>
+              I agree to the <Link to="/terms" target="_blank" className="underline underline-offset-2">terms of use</Link> and have read the{' '}
+              <Link to="/privacy" target="_blank" className="underline underline-offset-2">privacy policy</Link>.
+            </span>
+          </label>
+          <label className="flex items-start gap-3 text-[13px] leading-relaxed">
+            <input type="checkbox" checked={healthOk} onChange={(e) => setHealthOk(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[hsl(var(--accent))]" />
+            <span>
+              I give explicit consent for Minimum Fitness to process my health data (heart rate, test results, body weight, food, pain, injury,
+              cycle and medical flags) to build and adjust my plan, including AI-assisted feedback marked with an AI label. I can withdraw this
+              at any time by emailing hello@robbethecoach.com.
+            </span>
+          </label>
         </div>
 
         {error && <p className="text-sm text-destructive mb-4">{error}</p>}

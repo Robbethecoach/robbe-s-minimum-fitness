@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { format } from 'date-fns';
 import { useMembership } from '@/hooks/useMembership';
 import { callFunction } from '@/lib/functions';
@@ -140,6 +140,9 @@ const Membership = () => {
 
         {state.kind !== 'admin' && state.kind !== 'none' && <ReferralCard />}
         <p className="mt-10 text-center text-[11px] text-muted-foreground">Payments are handled by Stripe. Your card never touches this app.</p>
+        <p className="mt-2 text-center text-[11px] text-muted-foreground">
+          <Link to="/terms" className="underline underline-offset-2">Terms</Link> · <Link to="/privacy" className="underline underline-offset-2">Privacy</Link>
+        </p>
       </div>
     </div>
   );

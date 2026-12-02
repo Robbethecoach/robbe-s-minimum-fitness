@@ -78,6 +78,11 @@ const Invite = () => {
                 className="bg-primary text-primary-foreground px-8 py-[14px] text-[13px] font-medium tracking-[0.08em] uppercase transition-colors hover:bg-foreground/90 disabled:opacity-40 rounded-lg">
                 {loading ? '...' : 'Start my free days'}
               </button>
+              <p className="text-center text-[12px] leading-relaxed text-muted-foreground">
+                By creating an account you confirm you are 18 or older and agree to the{' '}
+                <Link to="/terms" className="underline underline-offset-4">terms</Link>. Read how we handle your data in the{' '}
+                <Link to="/privacy" className="underline underline-offset-4">privacy policy</Link>.
+              </p>
             </form>
             <p className="mt-8 text-center text-[12px] leading-relaxed text-muted-foreground">
               Already have an account? <Link to="/auth" className="underline underline-offset-4">Sign in</Link>

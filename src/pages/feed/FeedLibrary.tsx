@@ -22,6 +22,10 @@ type LibraryExercise = {
   superset_ok: boolean;
   regression_id: string | null;
   progression_id: string | null;
+  category: string | null;
+  source_file: string | null;
+  needs_review: boolean;
+  review_note: string | null;
 };
 
 const ROLES: { value: Role; label: string }[] = [
@@ -63,6 +67,10 @@ interface Draft {
   superset_ok: boolean;
   regression_id: string;
   progression_id: string;
+  needs_review: boolean;
+  review_note: string | null;
+  category: string | null;
+  source_file: string | null;
 }
 
 const emptyDraft = (): Draft => ({
@@ -80,6 +88,10 @@ const emptyDraft = (): Draft => ({
   superset_ok: false,
   regression_id: '',
   progression_id: '',
+  needs_review: false,
+  review_note: null,
+  category: null,
+  source_file: null,
 });
 
 const fromRow = (r: LibraryExercise): Draft => ({
@@ -98,6 +110,10 @@ const fromRow = (r: LibraryExercise): Draft => ({
   superset_ok: r.superset_ok,
   regression_id: r.regression_id ?? '',
   progression_id: r.progression_id ?? '',
+  needs_review: r.needs_review,
+  review_note: r.review_note,
+  category: r.category,
+  source_file: r.source_file,
 });
 
 const pill = (active: boolean) =>
@@ -112,6 +128,7 @@ const FeedLibrary = () => {
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [search, setSearch] = useState('');
   const [error, setError] = useState('');
+  const [toReviewOnly, setToReviewOnly] = useState(false);
 
   const { data: library = [] } = useQuery({
     queryKey: ['exercise_library'],
@@ -124,8 +141,11 @@ const FeedLibrary = () => {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return q ? library.filter((x) => x.name.toLowerCase().includes(q)) : library;
-  }, [library, search]);
+    return library.filter(
+      (x) => (!toReviewOnly || x.needs_review) && (!q || x.name.toLowerCase().includes(q) || (x.category ?? '').toLowerCase().includes(q)),
+    );
+  }, [library, search, toReviewOnly]);
+  const reviewCount = library.filter((x) => x.needs_review).length;
 
   const update = (patch: Partial<Draft>) =>
     setDraft((d) => {
@@ -163,6 +183,8 @@ const FeedLibrary = () => {
         superset_ok: draft.superset_ok,
         regression_id: draft.regression_id || null,
         progression_id: draft.progression_id || null,
+        // Saving a card is Robbe's review: it leaves the "to review" list.
+        needs_review: false,
       };
       const { error: e } = draft.id
         ? await supabase.from('exercise_library').update(row).eq('id', draft.id)
@@ -175,6 +197,12 @@ const FeedLibrary = () => {
       queryClient.invalidateQueries({ queryKey: ['exercise_library'] });
       setError('');
       // "Save and add another" keeps the tags, so a series of similar exercises goes fast.
+      if (draft.id && draft.needs_review) {
+        // Reviewing the imported list: go straight to the next card that still needs a look.
+        const next = library.find((x) => x.needs_review && x.id !== draft.id && x.name > draft.name) ?? library.find((x) => x.needs_review && x.id !== draft.id);
+        setDraft(next ? fromRow(next) : emptyDraft());
+        return;
+      }
       setDraft(andAnother ? { ...emptyDraft(), role: draft.role, quality: draft.quality, region: draft.region, unit: draft.unit } : emptyDraft());
     },
     onError: (e: Error) => setError(e.message),
@@ -189,8 +217,18 @@ const FeedLibrary = () => {
         <section className="flex-[3_1_520px] min-w-0 space-y-6">
           <div>
             <p className="text-[12px] tracking-[0.12em] uppercase text-muted-foreground">Exercise library · about a minute per exercise</p>
-            <h1 className="font-serif italic text-4xl mt-1">{draft.id ? 'Edit exercise' : 'Add an exercise'}</h1>
+            <h1 className="font-serif italic text-4xl mt-1">{draft.id ? (draft.needs_review ? 'Review exercise' : 'Edit exercise') : 'Add an exercise'}</h1>
+            {draft.id && (draft.category || draft.source_file) && (
+              <p className="mt-1 text-[12px] text-muted-foreground">{[draft.category, draft.source_file].filter(Boolean).join(' · ')}</p>
+            )}
           </div>
+
+          {draft.needs_review && (
+            <div className="rounded-xl border border-accent/40 bg-accent/5 px-4 py-3 text-[13px] space-y-1">
+              <p className="font-medium">Pre-filled from your exercise list. Check the tags and dose, add up to 3 cues, then save.</p>
+              {draft.review_note && <p className="text-muted-foreground">Note: {draft.review_note}</p>}
+            </div>
+          )}
 
           <div className="grid sm:grid-cols-2 gap-4">
             <label className="text-[13px] font-medium space-y-1.5 block">Name
@@ -274,7 +312,7 @@ const FeedLibrary = () => {
           {error && <p className="text-sm text-destructive">{error}</p>}
           <div className="flex flex-wrap gap-2">
             <button onClick={() => save.mutate(false)} disabled={save.isPending} className="h-12 rounded-xl bg-primary px-6 text-sm font-medium text-primary-foreground disabled:opacity-40">
-              {draft.id ? 'Save changes' : 'Save to library'}
+              {draft.id ? (draft.needs_review ? 'Looks good, next' : 'Save changes') : 'Save to library'}
             </button>
             {!draft.id && (
               <button onClick={() => save.mutate(true)} disabled={save.isPending} className="h-12 rounded-xl border border-border px-6 text-sm disabled:opacity-40">Save and add another</button>
@@ -306,11 +344,19 @@ const FeedLibrary = () => {
           </div>
 
           <p className="pt-4 text-[11px] tracking-[0.14em] uppercase text-muted-foreground">Library · {library.length} exercises</p>
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search" aria-label="Search the library" className={inputClass} />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name or category" aria-label="Search the library" className={inputClass} />
+          {reviewCount > 0 && (
+            <button type="button" onClick={() => setToReviewOnly((v) => !v)} className={pill(toReviewOnly)}>
+              To review · {reviewCount}
+            </button>
+          )}
           <div className="divide-y divide-border">
             {filtered.map((x) => (
               <button key={x.id} onClick={() => setDraft(fromRow(x))} className="flex w-full items-baseline justify-between gap-3 py-2.5 text-left text-sm hover:text-accent">
-                <span>{x.name}</span>
+                <span className="flex items-center gap-2">
+                  {x.needs_review && <span aria-label="To review" title="To review" className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />}
+                  {x.name}
+                </span>
                 <span className="text-[12px] text-muted-foreground">{roleLabel(x.role)} · {x.quality} · {x.region.replace('_', ' ')}</span>
               </button>
             ))}

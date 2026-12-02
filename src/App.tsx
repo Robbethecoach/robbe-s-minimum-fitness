@@ -12,6 +12,7 @@ import FeedVisits from "./pages/feed/FeedVisits";
 import FeedInvites from "./pages/feed/FeedInvites";
 import Invite from "./pages/Invite";
 import Membership from "./pages/Membership";
+import Legal from "./pages/Legal";
 import TrialBanner from "./components/TrialBanner";
 import VisitTracker from "./components/VisitTracker";
 import Auth from "./pages/Auth";
@@ -47,6 +48,8 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/invite/:code" element={<Invite />} />
+            <Route path="/privacy" element={<Legal doc="privacy" />} />
+            <Route path="/terms" element={<Legal doc="terms" />} />
             <Route path="/membership" element={<ProtectedRoute requireAccess={false}><Membership /></ProtectedRoute>} />
             <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
             <Route path="/fuel" element={<Fuel />} />

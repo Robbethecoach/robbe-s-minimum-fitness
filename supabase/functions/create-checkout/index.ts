@@ -44,6 +44,9 @@ Deno.serve(async (req) => {
       customer_update: { address: 'auto', name: 'auto' },
       tax_id_collection: { enabled: true },
       subscription_data: { metadata: { user_id: user.id, plan }, ...(keepTrial ? { trial_end: trialEnd } : {}) },
+      custom_text: {
+        submit: { message: `By subscribing you agree to the terms (${APP_URL}/terms). You can cancel any time in the app; you keep access until the end of the paid period.` },
+      },
     });
     return json({ url: session.url });
   } catch (e) {

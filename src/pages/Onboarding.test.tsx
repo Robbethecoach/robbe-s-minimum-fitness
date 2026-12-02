@@ -39,4 +39,14 @@ describe('Onboarding', () => {
     fireEvent.click(screen.getByRole('button', { name: /start training/i }));
     expect(screen.getByText('Please answer all questions.')).toBeInTheDocument();
   });
+
+  it('needs both consent ticks before saving', () => {
+    renderPage();
+    for (const day of ['Mon', 'Wed', 'Fri']) fireEvent.click(screen.getByRole('button', { name: day }));
+    fireEvent.click(screen.getByRole('button', { name: /free weights/i }));
+    fireEvent.click(screen.getByRole('button', { name: /none of these/i }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /terms of use/i }));
+    fireEvent.click(screen.getByRole('button', { name: /start training/i }));
+    expect(screen.getByText(/tick both boxes/i)).toBeInTheDocument();
+  });
 });

@@ -417,57 +417,84 @@ export type Database = {
       }
       exercise_library: {
         Row: {
+          category: string | null
           created_at: string
           cues: string[]
           default_reps: string
           default_sets: number
+          duration_s: number | null
           emom_interval_sec: number | null
+          equipment: string | null
           id: string
+          keep_audio: boolean
           name: string
+          needs_review: boolean
           pattern: string | null
           progression_id: string | null
           quality: string
           region: string
           regression_id: string | null
+          review_note: string | null
           role: string
+          slug: string | null
+          source_file: string | null
+          stream_uid: string | null
           superset_ok: boolean
           unit: string
           updated_at: string
           video_url: string | null
         }
         Insert: {
+          category?: string | null
           created_at?: string
           cues?: string[]
           default_reps?: string
           default_sets?: number
+          duration_s?: number | null
           emom_interval_sec?: number | null
+          equipment?: string | null
           id?: string
+          keep_audio?: boolean
           name: string
+          needs_review?: boolean
           pattern?: string | null
           progression_id?: string | null
           quality?: string
           region?: string
           regression_id?: string | null
+          review_note?: string | null
           role?: string
+          slug?: string | null
+          source_file?: string | null
+          stream_uid?: string | null
           superset_ok?: boolean
           unit?: string
           updated_at?: string
           video_url?: string | null
         }
         Update: {
+          category?: string | null
           created_at?: string
           cues?: string[]
           default_reps?: string
           default_sets?: number
+          duration_s?: number | null
           emom_interval_sec?: number | null
+          equipment?: string | null
           id?: string
+          keep_audio?: boolean
           name?: string
+          needs_review?: boolean
           pattern?: string | null
           progression_id?: string | null
           quality?: string
           region?: string
           regression_id?: string | null
+          review_note?: string | null
           role?: string
+          slug?: string | null
+          source_file?: string | null
+          stream_uid?: string | null
           superset_ok?: boolean
           unit?: string
           updated_at?: string
@@ -1009,7 +1036,6 @@ export type Database = {
       }
       user_profiles: {
         Row: {
-          session_minutes: number
           ask_when_longer: boolean
           conditioning_goal: string | null
           created_at: string
@@ -1019,15 +1045,18 @@ export type Database = {
           focus_mobility: number
           focus_strength: number
           goal: string | null
+          health_consent_at: string | null
           id: string
+          legal_version: string | null
           onboarding_completed: boolean
           preferred_days: string[]
+          session_minutes: number
+          terms_accepted_at: string | null
           training_start_date: string
           updated_at: string
           user_id: string
         }
         Insert: {
-          session_minutes?: number
           ask_when_longer?: boolean
           conditioning_goal?: string | null
           created_at?: string
@@ -1037,15 +1066,18 @@ export type Database = {
           focus_mobility?: number
           focus_strength?: number
           goal?: string | null
+          health_consent_at?: string | null
           id?: string
+          legal_version?: string | null
           onboarding_completed?: boolean
           preferred_days?: string[]
+          session_minutes?: number
+          terms_accepted_at?: string | null
           training_start_date?: string
           updated_at?: string
           user_id: string
         }
         Update: {
-          session_minutes?: number
           ask_when_longer?: boolean
           conditioning_goal?: string | null
           created_at?: string
@@ -1055,9 +1087,13 @@ export type Database = {
           focus_mobility?: number
           focus_strength?: number
           goal?: string | null
+          health_consent_at?: string | null
           id?: string
+          legal_version?: string | null
           onboarding_completed?: boolean
           preferred_days?: string[]
+          session_minutes?: number
+          terms_accepted_at?: string | null
           training_start_date?: string
           updated_at?: string
           user_id?: string
