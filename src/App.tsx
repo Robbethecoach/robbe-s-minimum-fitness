@@ -18,7 +18,10 @@ import FeedWaitlist from "./pages/feed/FeedWaitlist";
 import TrialBanner from "./components/TrialBanner";
 import VisitTracker from "./components/VisitTracker";
 import Auth from "./pages/Auth";
-import WeeklyOverview from "./pages/WeeklyOverview";
+import Today from "./pages/Today";
+import CheckIn from "./pages/CheckIn";
+import Home from "./pages/Home";
+import BottomNav from "./components/BottomNav";
 import ContentLibrary from "./pages/ContentLibrary";
 import Fuel from "./pages/Fuel";
 import HowIEat from "./pages/HowIEat";
@@ -46,7 +49,10 @@ const App = () => (
           <VisitTracker />
           <TrialBanner />
           <Routes>
-            <Route path="/" element={<Index />} />
+            <Route path="/" element={<Home />} />
+            <Route path="/welcome" element={<Index />} />
+            <Route path="/today" element={<ProtectedRoute><Today /></ProtectedRoute>} />
+            <Route path="/check-in" element={<ProtectedRoute><CheckIn /></ProtectedRoute>} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/invite/:code" element={<Invite />} />
@@ -61,7 +67,7 @@ const App = () => (
             <Route path="/move" element={<ProtectedRoute><Move /></ProtectedRoute>} />
             <Route path="/chain" element={<ProtectedRoute><TheChain /></ProtectedRoute>} />
             <Route path="/think" element={<ProtectedRoute><Think /></ProtectedRoute>} />
-            <Route path="/weekly" element={<ProtectedRoute><WeeklyOverview /></ProtectedRoute>} />
+            <Route path="/weekly" element={<Navigate to="/check-in" replace />} />
             <Route path="/library" element={<ProtectedRoute><ContentLibrary /></ProtectedRoute>} />
             <Route path="/move/overview" element={<ProtectedRoute><BlockOverview /></ProtectedRoute>} />
             <Route path="/feed" element={<Navigate to="/feed/library" replace />} />
@@ -73,6 +79,7 @@ const App = () => (
             <Route path="/feed/settings" element={<AdminRoute><FeedSettings /></AdminRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          <BottomNav />
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>

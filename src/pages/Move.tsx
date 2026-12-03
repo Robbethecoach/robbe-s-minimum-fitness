@@ -1,182 +1,40 @@
-import { useMemo, useState } from 'react';
-import { useAuth } from '@/contexts/AuthContext';
-import { useUserProfile } from '@/hooks/useUserProfile';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Check, ChevronDown, Play, RefreshCw } from 'lucide-react';
-import { addDays, format, startOfWeek } from 'date-fns';
+import { format } from 'date-fns';
 import MovementLibrary from '@/components/move/MovementLibrary';
 import ConditioningTest from '@/components/move/ConditioningTest';
-import { THRESHOLD_TESTS } from '@/lib/zones';
 import SessionDetail from '@/components/move/SessionDetail';
-import { useActiveBlock } from '@/hooks/useActiveBlock';
-import { weekOfPlan } from '@/lib/blocks';
-import { type ExerciseOverride, type FocusProfile, prescribe, weekInBlock } from '@/lib/prescription';
-import { SESSION_NAMES, type SessionCode, planWeek } from '@/lib/allocation';
+import { type ExerciseOverride, type FocusProfile, prescribe } from '@/lib/prescription';
+import { SESSION_NAMES } from '@/lib/allocation';
 import { type LoggedSet, current1RM, loadIncrement, loadRange, weekTarget } from '@/lib/strength';
-
-interface WorkoutBlock {
-  id: string;
-  week_number: number;
-  day_type: string;
-  workout_name: string;
-}
-
-interface Exercise {
-  id: string;
-  workout_block_id: string;
-  type: string;
-  name: string;
-  sets: number;
-  reps: string;
-  coaching_note: string | null;
-  youtube_url: string | null;
-  order_index: number;
-  alternative_name: string | null;
-  alternative_youtube_url: string | null;
-  alternative_coaching_note: string | null;
-  focus: string;
-  pattern: string | null;
-  is_main_lift: boolean;
-}
+import { useWeekPlan } from '@/hooks/useWeekPlan';
+import { type Exercise, type SessionView } from '@/lib/sessionView';
 
 interface Override extends ExerciseOverride {
   exercise_id: string;
 }
 
-const LOWER_PATTERNS = ['squat', 'hinge', 'single_leg', 'carry_trunk'];
-
-/**
- * A session as the member sees it. U1 / U2 / L are built from the A and B exercises
- * (same exercises, regrouped) unless Robbe uploaded a dedicated block for them.
- */
-interface SessionView {
-  code: SessionCode;
-  title: string;
-  blocks: WorkoutBlock[];
-  filter?: (ex: Exercise) => boolean;
-}
-
-const sessionView = (code: SessionCode, blocks: WorkoutBlock[]): SessionView | null => {
-  const byCode = (c: string) => blocks.find((b) => b.day_type === c);
-  const own = byCode(code);
-  if (own) return { code, title: own.workout_name, blocks: [own] };
-  const a = byCode('A');
-  const b = byCode('B');
-  if (code === 'U1' && a) return { code, title: SESSION_NAMES.U1, blocks: [a], filter: (e) => !LOWER_PATTERNS.includes(e.pattern ?? '') };
-  if (code === 'U2' && b) return { code, title: SESSION_NAMES.U2, blocks: [b], filter: (e) => !LOWER_PATTERNS.includes(e.pattern ?? '') };
-  if (code === 'L' && (a || b)) return { code, title: SESSION_NAMES.L, blocks: [a, b].filter(Boolean) as WorkoutBlock[], filter: (e) => LOWER_PATTERNS.includes(e.pattern ?? '') };
-  return null;
-};
-
 const Move = () => {
-  const { user } = useAuth();
-  const { data: profile } = useUserProfile();
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<{ view: SessionView; date: string; day: string } | null>(null);
+  const {
+    user, profile, plan, lastRunTest, activeBlock, blockWeeks, deloadWeek, currentWeek, target, week, isCompleted,
+  } = useWeekPlan();
 
-  const { data: plan } = useQuery({
-    queryKey: ['member_plan', user?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('member_plans')
-        .select('*')
-        .eq('user_id', user!.id)
-        .eq('status', 'active')
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!user,
-  });
-
-  const { data: lastRunTest } = useQuery({
-    queryKey: ['conditioning_tests', user?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('conditioning_tests')
-        .select('*')
-        .eq('user_id', user!.id)
-        .order('tested_on', { ascending: false })
-        .limit(5);
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!user,
-  });
-
-  // A published block sets the calendar for everyone (Robbe uploads every 4 weeks).
-  const { data: activeBlock } = useActiveBlock();
-  const blockStart = activeBlock?.startDate ?? plan?.block_start_date ?? profile?.training_start_date;
-  const blockWeeks = activeBlock?.weeks ?? 4;
-  const deloadWeek = activeBlock?.deloadWeek ?? plan?.deload_week ?? 4;
-  const currentWeek = useMemo(() => {
-    if (!blockStart) return 1;
-    if (activeBlock) return weekOfPlan(new Date(blockStart), new Date(), blockWeeks) ?? blockWeeks;
-    return weekInBlock(new Date(blockStart), new Date());
-  }, [blockStart, blockWeeks, activeBlock]);
-  const target = weekTarget(currentWeek, deloadWeek);
-  const hasRunTest = !!lastRunTest?.some((t) => THRESHOLD_TESTS.includes(t.test_type));
-
-  const { data: legacyBlocks } = useQuery({
-    queryKey: ['workout_blocks', currentWeek],
-    queryFn: async () => {
-      const { data, error } = await supabase.from('workout_blocks').select('*').eq('week_number', currentWeek);
-      if (error) throw error;
-      return data as WorkoutBlock[];
-    },
-    enabled: !!user && activeBlock === null,
-  });
-
-  const workoutBlocks: WorkoutBlock[] | undefined = activeBlock
-    ? activeBlock.sessions.map((s) => ({ id: s.id, week_number: currentWeek, day_type: s.day_type, workout_name: s.workout_name }))
-    : legacyBlocks;
-
-  const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 });
-
-  const { data: completions } = useQuery({
-    queryKey: ['completions', user?.id, weekStart.toISOString()],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('user_workout_completions')
-        .select('*')
-        .eq('user_id', user!.id)
-        .gte('day_date', format(weekStart, 'yyyy-MM-dd'))
-        .lte('day_date', format(addDays(weekStart, 6), 'yyyy-MM-dd'));
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!user,
-  });
-
-  const week = useMemo(() => {
-    if (!profile?.preferred_days) return [];
-    const days = profile.preferred_days as string[];
-    const planned = planWeek(
-      {
-        scores: {
-          strength: profile.focus_strength,
-          mobility: profile.focus_mobility,
-          conditioning: profile.focus_conditioning,
-        },
-        days: days.length,
-        // The running plan only starts once there is a 30-minute test to set the paces.
-        runningGoal: !!profile.conditioning_goal && profile.conditioning_goal !== 'fitter' && hasRunTest,
-        canDoIntervals: hasRunTest,
-        weekInBlock: currentWeek,
-      },
-      days,
-    );
-    return planned.map((p, i) => ({
-      ...p,
-      date: format(addDays(weekStart, i), 'yyyy-MM-dd'),
-      view: p.session && workoutBlocks ? sessionView(p.session, workoutBlocks) : null,
-    }));
-  }, [profile, workoutBlocks, weekStart, currentWeek, hasRunTest]);
-
-  const isCompleted = (view: SessionView | null, date: string) =>
-    !!view && !!completions?.some((c) => c.workout_block_id === view.blocks[0]?.id && c.day_date === date);
+  // Deep link from Today: /move?day=YYYY-MM-DD opens that day's session.
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    const day = params.get('day');
+    if (!day || selected) return;
+    const slot = week.find((w) => w.date === day && w.view);
+    if (slot?.view) {
+      setSelected({ view: slot.view, date: slot.date, day: slot.day });
+      setParams({}, { replace: true });
+    }
+  }, [params, week, selected, setParams]);
 
   if (selected && profile && activeBlock) {
     return (

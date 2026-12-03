@@ -5,11 +5,12 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 
 const MEMBER_LINKS = [
+  { to: '/today', label: 'Today' },
   { to: '/move', label: 'Move' },
   { to: '/fuel', label: 'Fuel' },
-  { to: '/think', label: 'Think' },
   { to: '/chain', label: 'Chain' },
-  { to: '/weekly', label: 'Weekly' },
+  { to: '/check-in', label: 'Check-in' },
+  { to: '/think', label: 'Think' },
 ];
 
 /**

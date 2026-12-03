@@ -23,7 +23,7 @@ const Auth = () => {
         if (!data || !data.onboarding_completed) {
           navigate('/onboarding');
         } else {
-          navigate('/move');
+          navigate('/today');
         }
       });
   }, [user, navigate]);
