@@ -4,7 +4,7 @@ These terms are the agreement between you and robbethecoach for using Minimum Fi
 
 ## The service and who can use it
 
-Minimum Fitness is a training app by Robbe Vandenhoucke, trading as robbethecoach, Gent, Belgium (KBO [KBO NUMBER], [BUSINESS ADDRESS], hello@robbethecoach.com). It gives you a weekly training plan, exercise videos and short plan suggestions based on what you log.
+Minimum Fitness is a training app by Robbe Vandenhoucke, trading as robbethecoach, Gent, Belgium (KBO 0716.876.124, Leo Tertzweillaan 55c, hello@robbethecoach.com). It gives you a weekly training plan, exercise videos and short plan suggestions based on what you log.
 
 - **Invite only:** you can only create an account through a personal invite link.
 - **Adults only:** you must be 18 or older.
@@ -36,7 +36,7 @@ Every new member starts with **28 days free**, without a payment card. When the 
 - Prices include Belgian VAT. Payments run through Stripe; you receive an invoice by email.
 - **Founding price:** available to the first 50 paying members. You keep it as long as your subscription runs without interruption. If you cancel and come back later, the price at that moment applies.
 - **Renewal:** your plan renews automatically for the same period at the end of each period until you cancel.
-- **Failed payments:** if a renewal payment fails, Stripe retries it. Access stays open for [GRACE DAYS] days; after that it pauses until the payment goes through.
+- **Failed payments:** if a renewal payment fails, Stripe retries it. Access stays open while Stripe retries, for up to 14 days; if the payment still fails after that, the subscription ends and you can restart it from the Membership page.
 - **Price changes:** we tell you at least 30 days before a new price applies to your next renewal. You can cancel before it takes effect.
 
 ## Cancelling, withdrawal and refunds
@@ -73,4 +73,4 @@ Members get a personal invite link to share with friends.
 - **Law and disputes:** Belgian law applies. Contact us first so we can solve it together. You can also go to the Belgian Consumer Mediation Service ([consumentenombudsdienst.be](https://consumentenombudsdienst.be)). Courts of Gent have jurisdiction, without taking away your right as a consumer to go to the court of your own place of residence.
 - **Contact:** hello@robbethecoach.com.
 
-A Dutch version is available on request; in case of a difference, [ENGLISH OR DUTCH] prevails.
+A Dutch version is available on request; in case of a difference, the English version prevails.

@@ -6,8 +6,8 @@ Minimum Fitness (app.robbethecoach.com) is run by one coach, and this page expla
 
 The controller of your personal data is **Robbe Vandenhoucke**, trading as **robbethecoach** (sole proprietorship), Gent, Belgium.
 
-- Enterprise number (KBO): [KBO NUMBER]
-- Business address: [BUSINESS ADDRESS]
+- Enterprise number (KBO): 0716.876.124
+- Business address: Leo Tertzweillaan 55c, Gent
 - Contact for privacy questions: hello@robbethecoach.com
 
 We do not have a data protection officer; Robbe handles privacy requests himself. In this policy "we" means robbethecoach and "you" means a member or invited guest of the app.
@@ -64,7 +64,7 @@ Some short feedback in the app, for example on your food diary, is written by an
 - AI feedback can be wrong. Treat it as a suggestion, not as advice from a professional.
 - The safety rule still applies: health signals always lead to a referral, never to an AI-made training change.
 - No decision with legal or similarly significant effects (such as your access or price) is ever made by AI.
-- The AI provider may not use your data to train its models. Provider: [AI PROVIDER], see "Who processes data for us".
+- The AI provider may not use your data to train its models. Provider: Anthropic (Claude), see "Who processes data for us".
 
 You can choose not to use the food diary; the rest of the app works without it.
 
@@ -79,7 +79,7 @@ We use a small set of service providers. Each only gets the data it needs and pr
 | Brevo | Sending service emails | Email address, email content | EU (France) |
 | GitHub Pages | Hosting the app's files | IP address in server logs | US |
 | Cloudflare | Streaming exercise videos | IP address, which video is played | Worldwide network, US-based |
-| [AI PROVIDER] | Writing AI-assisted feedback | Diary and check-in content, without name or email | [REGION] |
+| Anthropic | Writing AI-assisted feedback | Diary and check-in content, without name or email | US |
 
 For payments Stripe also acts as an independent controller for fraud prevention and its legal duties; see [Stripe's privacy policy](https://stripe.com/privacy).
 
@@ -96,7 +96,7 @@ For payments Stripe also acts as an independent controller for fraud prevention 
 | Invoices and payment records | As long as Belgian accounting law requires (currently 10 years), kept by Stripe and in our accounts |
 | Email delivery logs | As long as Brevo keeps them, at most 12 months |
 
-Backups are overwritten on a rolling basis, so deleted data can remain in a backup for up to [BACKUP DAYS] days before it is gone.
+Backups are overwritten on a rolling basis, so deleted data can remain in a backup for up to 7 days before it is gone.
 
 ## Your rights
 
@@ -120,4 +120,4 @@ If you are unhappy with how we handle your data, tell us first. You can also com
 - **Data breaches:** if a breach puts your data at risk, we report it to the Data Protection Authority within 72 hours and tell you without undue delay.
 - **Changes:** when we change this policy in a way that matters, we tell you by email or in the app before it takes effect. The date at the top shows the current version.
 
-A Dutch version of this policy is available on request; in case of a difference, [ENGLISH OR DUTCH] prevails.
+A Dutch version of this policy is available on request; in case of a difference, the English version prevails.
