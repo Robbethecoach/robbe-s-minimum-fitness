@@ -1,5 +1,6 @@
 // Public: check an invite link, or redeem it by creating the account (sign-ups stay off otherwise).
 import { admin, cors, json } from '../_shared/common.ts';
+import { MESSAGES as MAILS, sendOnce } from '../_shared/lifecycle.ts';
 
 const MESSAGES: Record<string, string> = {
   invite_invalid: 'This invite link is not valid.',
@@ -47,6 +48,12 @@ Deno.serve(async (req) => {
     if (memberError) throw memberError;
     if (inv.referrer_id) {
       await db.from('referral_rewards').insert({ referrer_id: inv.referrer_id, referred_id: created.user.id });
+    }
+    // Welcome email right away; a failed mail never blocks the sign-up.
+    try {
+      await sendOnce(db, created.user.id, cleanEmail, 'welcome', MAILS.welcome(inv.free_days));
+    } catch (e) {
+      console.error('welcome mail', e);
     }
 
     return json({ ok: true, trialEndsAt: trialEnds });
