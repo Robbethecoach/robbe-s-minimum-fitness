@@ -282,8 +282,8 @@ Minimum Fitness (app.robbethecoach.com) is run by one coach, and this page expla
 
 The controller of your personal data is **Robbe Vandenhoucke**, trading as **robbethecoach** (sole proprietorship), Gent, Belgium.
 
-- Enterprise number (KBO): [KBO NUMBER]
-- Business address: [BUSINESS ADDRESS]
+- Enterprise number (KBO): 0716.876.124
+- Business address: Leo Tertzweillaan 55c, Gent
 - Contact for privacy questions: hello@robbethecoach.com
 
 We do not have a data protection officer; Robbe handles privacy requests himself. In this policy "we" means robbethecoach and "you" means a member or invited guest of the app.
@@ -340,7 +340,7 @@ Some short feedback in the app, for example on your food diary, is written by an
 - AI feedback can be wrong. Treat it as a suggestion, not as advice from a professional.
 - The safety rule still applies: health signals always lead to a referral, never to an AI-made training change.
 - No decision with legal or similarly significant effects (such as your access or price) is ever made by AI.
-- The AI provider may not use your data to train its models. Provider: [AI PROVIDER], see "Who processes data for us".
+- The AI provider may not use your data to train its models. Provider: Anthropic (Claude), see "Who processes data for us".
 
 You can choose not to use the food diary; the rest of the app works without it.
 
@@ -355,7 +355,7 @@ We use a small set of service providers. Each only gets the data it needs and pr
 | Brevo | Sending service emails | Email address, email content | EU (France) |
 | GitHub Pages | Hosting the app's files | IP address in server logs | US |
 | Cloudflare | Streaming exercise videos | IP address, which video is played | Worldwide network, US-based |
-| [AI PROVIDER] | Writing AI-assisted feedback | Diary and check-in content, without name or email | [REGION] |
+| Anthropic | Writing AI-assisted feedback | Diary and check-in content, without name or email | US |
 
 For payments Stripe also acts as an independent controller for fraud prevention and its legal duties; see [Stripe's privacy policy](https://stripe.com/privacy).
 
@@ -372,7 +372,7 @@ For payments Stripe also acts as an independent controller for fraud prevention 
 | Invoices and payment records | As long as Belgian accounting law requires (currently 10 years), kept by Stripe and in our accounts |
 | Email delivery logs | As long as Brevo keeps them, at most 12 months |
 
-Backups are overwritten on a rolling basis, so deleted data can remain in a backup for up to [BACKUP DAYS] days before it is gone.
+Backups are overwritten on a rolling basis, so deleted data can remain in a backup for up to 7 days before it is gone.
 
 ## Your rights
 
@@ -396,14 +396,14 @@ If you are unhappy with how we handle your data, tell us first. You can also com
 - **Data breaches:** if a breach puts your data at risk, we report it to the Data Protection Authority within 72 hours and tell you without undue delay.
 - **Changes:** when we change this policy in a way that matters, we tell you by email or in the app before it takes effect. The date at the top shows the current version.
 
-A Dutch version of this policy is available on request; in case of a difference, [ENGLISH OR DUTCH] prevails.
+A Dutch version of this policy is available on request; in case of a difference, the English version prevails.
 `,qF=`# Terms of use
 
 These terms are the agreement between you and robbethecoach for using Minimum Fitness. By creating an account you accept them, together with the [privacy policy](/privacy).
 
 ## The service and who can use it
 
-Minimum Fitness is a training app by Robbe Vandenhoucke, trading as robbethecoach, Gent, Belgium (KBO [KBO NUMBER], [BUSINESS ADDRESS], hello@robbethecoach.com). It gives you a weekly training plan, exercise videos and short plan suggestions based on what you log.
+Minimum Fitness is a training app by Robbe Vandenhoucke, trading as robbethecoach, Gent, Belgium (KBO 0716.876.124, Leo Tertzweillaan 55c, hello@robbethecoach.com). It gives you a weekly training plan, exercise videos and short plan suggestions based on what you log.
 
 - **Invite only:** you can only create an account through a personal invite link.
 - **Adults only:** you must be 18 or older.
@@ -435,7 +435,7 @@ Every new member starts with **28 days free**, without a payment card. When the 
 - Prices include Belgian VAT. Payments run through Stripe; you receive an invoice by email.
 - **Founding price:** available to the first 50 paying members. You keep it as long as your subscription runs without interruption. If you cancel and come back later, the price at that moment applies.
 - **Renewal:** your plan renews automatically for the same period at the end of each period until you cancel.
-- **Failed payments:** if a renewal payment fails, Stripe retries it. Access stays open for [GRACE DAYS] days; after that it pauses until the payment goes through.
+- **Failed payments:** if a renewal payment fails, Stripe retries it. Access stays open while Stripe retries, for up to 14 days; if the payment still fails after that, the subscription ends and you can restart it from the Membership page.
 - **Price changes:** we tell you at least 30 days before a new price applies to your next renewal. You can cancel before it takes effect.
 
 ## Cancelling, withdrawal and refunds
@@ -472,7 +472,7 @@ Members get a personal invite link to share with friends.
 - **Law and disputes:** Belgian law applies. Contact us first so we can solve it together. You can also go to the Belgian Consumer Mediation Service ([consumentenombudsdienst.be](https://consumentenombudsdienst.be)). Courts of Gent have jurisdiction, without taking away your right as a consumer to go to the court of your own place of residence.
 - **Contact:** hello@robbethecoach.com.
 
-A Dutch version is available on request; in case of a difference, [ENGLISH OR DUTCH] prevails.
+A Dutch version is available on request; in case of a difference, the English version prevails.
 `,c_="2026-12-02",WF=e=>/\[[A-Z][A-Z ]+\]/.test(e),HF={privacy:BF,terms:qF},Sv=({doc:e})=>{const t=HF[e];return c.jsxs("main",{className:"mx-auto max-w-2xl px-6 pb-20 pt-24",children:[c.jsxs("p",{className:"text-[12px] tracking-[0.12em] uppercase text-muted-foreground",children:["Minimum Fitness · version ",c_,WF(t)&&" · draft"]}),c.jsx("article",{className:`mt-2 space-y-4 text-[15px] leading-relaxed
           [&_h1]:font-serif [&_h1]:italic [&_h1]:text-4xl [&_h1]:mb-6
           [&_h2]:font-serif [&_h2]:italic [&_h2]:text-2xl [&_h2]:pt-6
