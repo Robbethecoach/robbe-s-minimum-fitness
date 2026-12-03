@@ -26,7 +26,7 @@ You train at your own risk, within the limits set in "Liability" below.
 
 ## Free period, plans and prices
 
-Every new member starts with **28 days free**, without a payment card. When the free period ends, access stops unless you have chosen a plan. If you choose a plan during the free period, the first payment is taken when the free period ends.
+Every new member starts with **14 days free**, without a payment card (28 days for testers and for friends invited by a member). The number of free days is shown on your invite. When the free period ends, access stops unless you have chosen a plan. If you choose a plan during the free period, the first payment is taken when the free period ends.
 
 | Plan | Founding price (first 50 members) | Regular price |
 | --- | --- | --- |
@@ -52,7 +52,7 @@ Deleting your account also cancels your subscription.
 
 Members get a personal invite link to share with friends.
 
-- A friend who signs up through your link gets the same 28 days free.
+- A friend who signs up through your link gets 28 days free.
 - When that friend pays for their first plan, you receive a credit worth **half of one month of your own plan** (for example €24.50 on the founding 4-week plan, or about €20.83 on the founding 6-month plan). It is deducted from your next invoice.
 - One credit per friend, only for friends who did not have an account before. Credits have no cash value, cannot be transferred, and lapse if your subscription ends.
 - Share your link with people you know. Posting it on coupon sites or sending it as spam is not allowed; we can then turn the link off and cancel credits gained that way.

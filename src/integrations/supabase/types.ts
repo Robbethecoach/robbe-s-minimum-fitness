@@ -1156,6 +1156,59 @@ export type Database = {
           },
         ]
       }
+      waitlist: {
+        Row: {
+          confirmed_at: string | null
+          created_at: string
+          email: string
+          goal: string | null
+          id: string
+          invite_id: string | null
+          invited_at: string | null
+          marketing_ok: boolean
+          ref: string | null
+          source: string | null
+          token: string
+          unsubscribed_at: string | null
+        }
+        Insert: {
+          confirmed_at?: string | null
+          created_at?: string
+          email: string
+          goal?: string | null
+          id?: string
+          invite_id?: string | null
+          invited_at?: string | null
+          marketing_ok?: boolean
+          ref?: string | null
+          source?: string | null
+          token?: string
+          unsubscribed_at?: string | null
+        }
+        Update: {
+          confirmed_at?: string | null
+          created_at?: string
+          email?: string
+          goal?: string | null
+          id?: string
+          invite_id?: string | null
+          invited_at?: string | null
+          marketing_ok?: boolean
+          ref?: string | null
+          source?: string | null
+          token?: string
+          unsubscribed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "waitlist_invite_id_fkey"
+            columns: ["invite_id"]
+            isOneToOne: false
+            referencedRelation: "invites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       weekly_checkins: {
         Row: {
           created_at: string

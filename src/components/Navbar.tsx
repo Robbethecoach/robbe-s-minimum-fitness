@@ -26,6 +26,9 @@ const Navbar = () => {
 
   useEffect(() => setOpen(false), [location.pathname]);
 
+  // Full-screen pages with their own header.
+  if (location.pathname === '/start') return null;
+
   const links = user ? [...MEMBER_LINKS, ...(isAdmin ? [{ to: '/feed', label: 'Feed' }] : [])] : [];
   const isActive = (to: string) => location.pathname === to || location.pathname.startsWith(`${to}/`);
   const solid = !isHome || open;

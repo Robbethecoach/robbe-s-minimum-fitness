@@ -18,6 +18,7 @@ We only collect what the app needs to build and adjust your plan. You give us mo
 
 | Kind of data | Examples | Where it comes from |
 | --- | --- | --- |
+| Waitlist | Email address, what you want most, whether you want emails before launch, where you came from | You, on the waitlist page |
 | Account | Email address, password (stored hashed), the invite or referral link you used | You, at sign-up |
 | Training profile | Goal, focus scores for strength, conditioning and mobility, training days, session length, experience, equipment | You, in onboarding and settings |
 | Training log | Sessions done, every set with weight, reps and reps in reserve, videos watched | You, while training |
@@ -45,6 +46,7 @@ Withdrawing consent does not make the processing before that date unlawful.
 
 | Purpose | Data used | Legal basis (GDPR) |
 | --- | --- | --- |
+| Confirming your waitlist spot and sending your invite; emails before launch only if you ticked the box | Waitlist | Consent (art. 6.1.a) |
 | Running your account and membership, giving access to the app | Account, membership | Contract (art. 6.1.b) |
 | Building and adjusting your training plan | Training profile, training log | Contract (art. 6.1.b) |
 | Zones, loads and safety referrals based on health data | Health data, tests, check-ins | Explicit consent (art. 9.2.a) |
@@ -91,6 +93,7 @@ For payments Stripe also acts as an independent controller for fraud prevention 
 | --- | --- |
 | Account, profile, training log, tests, check-ins | As long as you have an account. Deleted within 30 days after you delete it, or 24 months after your last membership or trial ended |
 | Health data | Until you withdraw consent or delete your account, then deleted within 30 days |
+| Waitlist | Until you leave the list, or 3 months after the founding launch if you don't create an account |
 | Unused invites | Until they expire |
 | App use logs | 13 months |
 | Invoices and payment records | As long as Belgian accounting law requires (currently 10 years), kept by Stripe and in our accounts |

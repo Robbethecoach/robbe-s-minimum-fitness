@@ -10,7 +10,7 @@ const TrialBanner = () => {
   const [hidden, setHidden] = useState(() => {
     try { return sessionStorage.getItem('trial-banner-hidden') === '1'; } catch { return false; }
   });
-  if (hidden || !state || pathname === '/membership' || pathname.startsWith('/feed') || pathname.startsWith('/invite')) return null;
+  if (hidden || !state || pathname === '/membership' || pathname.startsWith('/feed') || pathname.startsWith('/invite') || pathname === '/start') return null;
 
   const text =
     state.kind === 'trial' && state.daysLeft <= 7 ? `${state.daysLeft} free ${state.daysLeft === 1 ? 'day' : 'days'} left`

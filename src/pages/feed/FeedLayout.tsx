@@ -4,6 +4,7 @@ const LINKS = [
   { to: '/feed/library', label: 'Exercise library' },
   { to: '/feed/blocks', label: 'Blocks' },
   { to: '/feed/invites', label: 'Invites' },
+  { to: '/feed/waitlist', label: 'Waitlist' },
   { to: '/feed/visits', label: 'Visits' },
   { to: '/feed/settings', label: 'Settings' },
 ];

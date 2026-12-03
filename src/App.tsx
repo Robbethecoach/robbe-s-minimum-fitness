@@ -13,6 +13,8 @@ import FeedInvites from "./pages/feed/FeedInvites";
 import Invite from "./pages/Invite";
 import Membership from "./pages/Membership";
 import Legal from "./pages/Legal";
+import Start from "./pages/Start";
+import FeedWaitlist from "./pages/feed/FeedWaitlist";
 import TrialBanner from "./components/TrialBanner";
 import VisitTracker from "./components/VisitTracker";
 import Auth from "./pages/Auth";
@@ -48,6 +50,7 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/invite/:code" element={<Invite />} />
+            <Route path="/start" element={<Start />} />
             <Route path="/privacy" element={<Legal doc="privacy" />} />
             <Route path="/terms" element={<Legal doc="terms" />} />
             <Route path="/membership" element={<ProtectedRoute requireAccess={false}><Membership /></ProtectedRoute>} />
@@ -65,6 +68,7 @@ const App = () => (
             <Route path="/feed/library" element={<AdminRoute><FeedLibrary /></AdminRoute>} />
             <Route path="/feed/blocks" element={<AdminRoute><FeedBlocks /></AdminRoute>} />
             <Route path="/feed/invites" element={<AdminRoute><FeedInvites /></AdminRoute>} />
+            <Route path="/feed/waitlist" element={<AdminRoute><FeedWaitlist /></AdminRoute>} />
             <Route path="/feed/visits" element={<AdminRoute><FeedVisits /></AdminRoute>} />
             <Route path="/feed/settings" element={<AdminRoute><FeedSettings /></AdminRoute>} />
             <Route path="*" element={<NotFound />} />

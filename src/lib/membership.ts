@@ -23,7 +23,7 @@ export const referralCreditCents = (cents: number, period: Period) => Math.round
 
 export const euros = (cents: number) =>
   `€${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2).replace('.', ',')}`;
-export const DEFAULT_FREE_DAYS = 28;
+export const DEFAULT_FREE_DAYS = 14;
 
 export interface MembershipRow {
   status: string;

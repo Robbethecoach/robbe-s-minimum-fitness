@@ -156,6 +156,14 @@ const FeedInvites = () => {
           )}
           <label className={label}>Free days
             <input inputMode="numeric" value={freeDays} onChange={(e) => setFreeDays(e.target.value)} className={input} />
+            <span className="mt-1.5 flex gap-2">
+              {[{ d: 14, t: 'Member · 14' }, { d: 28, t: 'Tester · 28' }].map(({ d, t }) => (
+                <button key={d} type="button" onClick={() => setFreeDays(String(d))}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] ${freeDays === String(d) ? 'border-foreground text-foreground' : 'border-border text-muted-foreground'}`}>
+                  {t}
+                </button>
+              ))}
+            </span>
           </label>
           <label className={`${label} ${group ? '' : 'sm:col-span-1'}`}>Note (only you see it)
             <input value={note} onChange={(e) => setNote(e.target.value)} className={input} placeholder={group ? 'Zweet Club December' : 'Sarah, from the studio'} />
