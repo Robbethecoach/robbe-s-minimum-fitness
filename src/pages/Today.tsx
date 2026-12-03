@@ -27,6 +27,10 @@ const Today = () => {
     enabled: !!user,
   });
 
+  if (profile === undefined || (activeBlock === undefined && !!profile?.onboarding_completed)) {
+    return <div className="min-h-screen px-6 pt-24"><p className="mx-auto max-w-lg text-[13px] text-muted-foreground">Loading your week…</p></div>;
+  }
+
   if (profile === null || (profile && !profile.onboarding_completed)) {
     return (
       <div className="min-h-screen px-6 pb-28 pt-24">
@@ -35,6 +39,20 @@ const Today = () => {
           <p className="mt-4 text-[15px] text-muted-foreground">Your plan is built from a short setup: your focus, your days and a few health questions. About 3 minutes.</p>
           <Link to="/onboarding" className="mt-8 inline-block rounded-lg bg-primary px-8 py-[14px] text-[13px] font-medium uppercase tracking-[0.08em] text-primary-foreground">
             Finish my setup
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (profile && week.length === 0) {
+    return (
+      <div className="min-h-screen px-6 pb-28 pt-24">
+        <div className="mx-auto max-w-lg">
+          <h1 className="font-serif italic text-4xl">No training days yet</h1>
+          <p className="mt-4 text-[15px] text-muted-foreground">Pick the days you train in your setup and your week appears here.</p>
+          <Link to="/onboarding" className="mt-8 inline-block rounded-lg bg-primary px-8 py-[14px] text-[13px] font-medium uppercase tracking-[0.08em] text-primary-foreground">
+            Pick my days
           </Link>
         </div>
       </div>
