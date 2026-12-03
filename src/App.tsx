@@ -15,6 +15,7 @@ import Membership from "./pages/Membership";
 import Legal from "./pages/Legal";
 import Start from "./pages/Start";
 import FeedWaitlist from "./pages/feed/FeedWaitlist";
+import FeedLaunch from "./pages/feed/FeedLaunch";
 import TrialBanner from "./components/TrialBanner";
 import VisitTracker from "./components/VisitTracker";
 import Auth from "./pages/Auth";
@@ -70,10 +71,11 @@ const App = () => (
             <Route path="/weekly" element={<Navigate to="/check-in" replace />} />
             <Route path="/library" element={<ProtectedRoute><ContentLibrary /></ProtectedRoute>} />
             <Route path="/move/overview" element={<ProtectedRoute><BlockOverview /></ProtectedRoute>} />
-            <Route path="/feed" element={<Navigate to="/feed/library" replace />} />
+            <Route path="/feed" element={<Navigate to="/feed/launch" replace />} />
             <Route path="/feed/library" element={<AdminRoute><FeedLibrary /></AdminRoute>} />
             <Route path="/feed/blocks" element={<AdminRoute><FeedBlocks /></AdminRoute>} />
             <Route path="/feed/invites" element={<AdminRoute><FeedInvites /></AdminRoute>} />
+            <Route path="/feed/launch" element={<AdminRoute><FeedLaunch /></AdminRoute>} />
             <Route path="/feed/waitlist" element={<AdminRoute><FeedWaitlist /></AdminRoute>} />
             <Route path="/feed/visits" element={<AdminRoute><FeedVisits /></AdminRoute>} />
             <Route path="/feed/settings" element={<AdminRoute><FeedSettings /></AdminRoute>} />

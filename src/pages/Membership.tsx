@@ -77,6 +77,13 @@ const Membership = () => {
       <div className="w-full max-w-sm">
         <p className="text-center text-[12px] tracking-[0.1em] uppercase text-muted-foreground">Membership</p>
         <h1 className="mt-3 text-center font-serif italic text-3xl md:text-4xl">{headline}</h1>
+        {membership?.founding_number && (
+          <p className="mt-3 text-center">
+            <span className="inline-block rounded-full border border-accent px-3 py-1 text-[12px] tracking-[0.08em] uppercase text-accent">
+              Founding member #{membership.founding_number}
+            </span>
+          </p>
+        )}
 
         <div className="mt-6 text-center text-sm text-muted-foreground leading-relaxed">
           {state.kind === 'admin' && <p>You have full access as the coach. Members see their own status here.</p>}

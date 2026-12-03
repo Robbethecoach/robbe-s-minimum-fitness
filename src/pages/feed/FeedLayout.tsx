@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom';
 
 const LINKS = [
+  { to: '/feed/launch', label: 'Launch' },
   { to: '/feed/library', label: 'Exercise library' },
   { to: '/feed/blocks', label: 'Blocks' },
   { to: '/feed/invites', label: 'Invites' },

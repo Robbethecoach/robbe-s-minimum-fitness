@@ -97,12 +97,14 @@ export type Database = {
       }
       memberships: {
         Row: {
-          plan: string | null
-          referred_by: string | null
           cancel_at_period_end: boolean
           created_at: string
           current_period_end: string | null
+          founding_number: number | null
           invite_id: string | null
+          plan: string | null
+          plan_started_at: string | null
+          referred_by: string | null
           reminded_1_at: string | null
           reminded_7_at: string | null
           status: string
@@ -113,12 +115,14 @@ export type Database = {
           user_id: string
         }
         Insert: {
-          plan?: string | null
-          referred_by?: string | null
           cancel_at_period_end?: boolean
           created_at?: string
           current_period_end?: string | null
+          founding_number?: number | null
           invite_id?: string | null
+          plan?: string | null
+          plan_started_at?: string | null
+          referred_by?: string | null
           reminded_1_at?: string | null
           reminded_7_at?: string | null
           status?: string
@@ -129,12 +133,14 @@ export type Database = {
           user_id: string
         }
         Update: {
-          plan?: string | null
-          referred_by?: string | null
           cancel_at_period_end?: boolean
           created_at?: string
           current_period_end?: string | null
+          founding_number?: number | null
           invite_id?: string | null
+          plan?: string | null
+          plan_started_at?: string | null
+          referred_by?: string | null
           reminded_1_at?: string | null
           reminded_7_at?: string | null
           status?: string
@@ -1293,6 +1299,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      launch_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       has_access: {
         Args: { _user_id: string }
         Returns: boolean

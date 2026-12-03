@@ -32,6 +32,8 @@ export interface MembershipRow {
   cancel_at_period_end: boolean;
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
+  /** #1–#50 for the first members who chose a plan (set by the database). */
+  founding_number?: number | null;
 }
 
 export type AccessState =

@@ -13,7 +13,7 @@ export const useMembership = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('memberships')
-        .select('status, trial_ends_at, current_period_end, cancel_at_period_end, stripe_customer_id, stripe_subscription_id')
+        .select('status, trial_ends_at, current_period_end, cancel_at_period_end, stripe_customer_id, stripe_subscription_id, founding_number')
         .eq('user_id', user!.id)
         .maybeSingle();
       if (error) throw error;
