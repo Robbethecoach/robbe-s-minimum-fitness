@@ -15,7 +15,6 @@ export interface FoodLog {
   meal: 'breakfast' | 'lunch' | 'dinner' | 'snack';
   note: string | null;
   photo_path: string | null;
-  recipe_id: string | null;
   status: 'pending' | 'estimated' | 'failed';
   kcal_low: number | null; kcal_high: number | null;
   protein_low: number | null; protein_high: number | null;
@@ -55,9 +54,6 @@ export const useFoodFlag = () => {
     enabled: !!user,
   });
 };
-
-export const recipeImageUrl = (path: string | null) =>
-  path ? supabase.storage.from('recipe-images').getPublicUrl(path).data.publicUrl : null;
 
 /** Shrink a photo before upload (max 1280 px JPEG): faster on mobile data, fits the AI image limits. */
 export const shrinkPhoto = (file: File, max = 1280): Promise<Blob> =>

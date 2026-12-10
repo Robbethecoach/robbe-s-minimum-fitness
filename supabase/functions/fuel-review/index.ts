@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
       const [{ data: profile }, { data: up }, { data: logs }, { data: checkins }, { data: flags }] = await Promise.all([
         db.from('fuel_profiles').select('*').eq('user_id', uid).maybeSingle(),
         db.from('user_profiles').select('preferred_days').eq('user_id', uid).maybeSingle(),
-        db.from('food_logs').select('eaten_on, meal, note, status, kcal_low, kcal_high, protein_low, protein_high, fibre_low, fibre_high, recipe_id')
+        db.from('food_logs').select('eaten_on, meal, note, status, kcal_low, kcal_high, protein_low, protein_high, fibre_low, fibre_high')
           .eq('user_id', uid).gte('eaten_on', weekStart).lt('eaten_on', weekEnd).order('eaten_on'),
         db.from('weekly_checkins').select('created_at, weight_kg, nutrition_adherence').eq('user_id', uid)
           .lt('created_at', `${weekEnd}T23:59:59Z`).order('created_at', { ascending: true }).limit(12),
@@ -86,7 +86,7 @@ Deno.serve(async (req) => {
       const lastAdh = (checkins ?? []).at(-1)?.nutrition_adherence ?? 0;
       const adjustment = !habitsOnly && p ? weeklyAdjustment(p.goal, weights, lastAdh >= 7 || loggedDays >= 5) : null;
 
-      const diary = logs.map((l) => `${l.eaten_on} ${l.meal}: ${l.note ?? (l.recipe_id ? 'recipe from the book' : 'photo')}${!habitsOnly && l.status === 'estimated' ? ` (~${Math.round(((l.kcal_low ?? 0) + (l.kcal_high ?? 0)) / 2)} kcal, ~${Math.round(((l.protein_low ?? 0) + (l.protein_high ?? 0)) / 2)} g protein)` : ''}`).join('\n');
+      const diary = logs.map((l) => `${l.eaten_on} ${l.meal}: ${l.note ?? 'photo only'}${!habitsOnly && l.status === 'estimated' ? ` (~${Math.round(((l.kcal_low ?? 0) + (l.kcal_high ?? 0)) / 2)} kcal, ~${Math.round(((l.protein_low ?? 0) + (l.protein_high ?? 0)) / 2)} g protein)` : ''}`).join('\n');
       const facts = { habits_only: habitsOnly, goal: p?.goal ?? 'unknown', diet: p?.diet ?? 'omnivore', numbers: habitsOnly ? undefined : numbers, adjustment };
 
       const r = await askJson<{ verdict: string; worked: string[]; went_wrong: string[]; focus: string }>({

@@ -1,4 +1,4 @@
-// Food diary estimate: a member logs a meal (text, photo or a recipe from the book); this writes
+// Food diary estimate: a member logs a meal (text and/or photo); this writes
 // a kcal / protein / fibre range (Arne briefing format). Signals of an unhealthy relationship with food
 // open a food_relationship flag: the app then drops the numbers and shows the dietitian referral card.
 import { admin, cors, json, userFrom } from '../_shared/common.ts';
@@ -47,19 +47,6 @@ Deno.serve(async (req) => {
     }).eq('id', log_id);
 
   try {
-    // A recipe from the book with numbers and no extra note: use the recipe's per-serving values (±10%).
-    let recipeText = '';
-    if (log.recipe_id) {
-      const { data: r } = await db.from('recipes').select('title, servings, ingredients, kcal, protein_g, fibre_g').eq('id', log.recipe_id).maybeSingle();
-      if (r && r.kcal != null && !log.photo_path && (!log.note || log.note.startsWith(r.title))) {
-        const band = (v: number | null, lo = 0.9, hi = 1.1) => (v == null ? [null, null] : [Math.round(v * lo), Math.round(v * hi)]);
-        const [kl, kh] = band(r.kcal); const [pl, ph] = band(r.protein_g); const [fl, fh] = band(r.fibre_g);
-        await save({ status: 'estimated', kcal_low: kl!, kcal_high: kh!, protein_low: pl ?? undefined, protein_high: ph ?? undefined, fibre_low: fl ?? undefined, fibre_high: fh ?? undefined, note: `One serving of ${r.title}.` });
-        return json({ ok: true, source: 'recipe' });
-      }
-      if (r) recipeText = `From the recipe book: "${r.title}" (recipe serves ${r.servings}; ingredients: ${JSON.stringify(r.ingredients)}). Assume one serving unless the note says otherwise.`;
-    }
-
     if (!aiConfigured()) {
       await save({ status: 'failed', note: 'Estimates are not switched on yet.' });
       return json({ error: 'ai_not_configured' }, 503);
@@ -73,7 +60,7 @@ Deno.serve(async (req) => {
         content.push({ type: 'image', source: { type: 'base64', media_type: type, data: toBase64(new Uint8Array(await file.arrayBuffer())) } });
       }
     }
-    content.push({ type: 'text', text: [`Meal: ${log.meal}.`, recipeText, log.note ? `Member's note: ${log.note}` : 'No note, photo only.'].filter(Boolean).join('\n') });
+    content.push({ type: 'text', text: [`Meal: ${log.meal}.`, log.note ? `Member's note: ${log.note}` : 'No note, photo only.'].filter(Boolean).join('\n') });
 
     const e = await askJson<Estimate>({ model: MODEL_FAST, system: SYSTEM, content, maxTokens: 400 });
     const lowHigh = (a: unknown, b: unknown, max: number) => {

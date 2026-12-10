@@ -53,7 +53,7 @@ const LogPhoto = ({ path }: { path: string }) => {
   return url ? <img src={url} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" /> : <div className="h-16 w-16 shrink-0 rounded-lg bg-border" />;
 };
 
-/** /fuel — targets, the food diary for a day, and the way to recipes and the weekly review. */
+/** /fuel — targets, the food diary for a day, and the way to the weekly review. */
 const Fuel = () => {
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -244,7 +244,6 @@ const Fuel = () => {
               {saving ? 'Saving…' : 'Log it'}
             </button>
           </div>
-          <p className="mt-3 text-[12px] text-muted-foreground">Ate something from the <Link to="/fuel/recipes" className="underline">recipe book</Link>? Log it from the recipe.</p>
         </form>
 
         <section className="mt-6 space-y-5">
@@ -256,7 +255,7 @@ const Fuel = () => {
                   <div key={l.id} className="flex gap-3 rounded-xl border border-border bg-card p-3">
                     {l.photo_path && <LogPhoto path={l.photo_path} />}
                     <div className="min-w-0 flex-1">
-                      <p className="text-[14px] leading-snug">{l.note ?? (l.recipe_id ? 'From the recipe book' : 'Photo')}</p>
+                      <p className="text-[14px] leading-snug">{l.note ?? 'Photo'}</p>
                       {l.status === 'pending' && <p className="mt-1 text-[12px] text-muted-foreground">Estimating…</p>}
                       {l.status === 'failed' && (
                         <p className="mt-1 text-[12px] text-muted-foreground">{l.estimate_note ?? 'No estimate.'} <button onClick={() => retry(l)} className="underline">Try again</button></p>
@@ -284,10 +283,6 @@ const Fuel = () => {
             {unseenReview && <span className="absolute right-4 top-4 h-2 w-2 rounded-full bg-primary" aria-label="New" />}
             <p className="font-serif italic text-xl">Weekly review</p>
             <p className="mt-1 text-[12px] text-muted-foreground">Every Monday</p>
-          </Link>
-          <Link to="/fuel/recipes" className="rounded-xl border border-border bg-card p-5">
-            <p className="font-serif italic text-xl">Recipes</p>
-            <p className="mt-1 text-[12px] text-muted-foreground">Robbe's recipe book</p>
           </Link>
           <Link to="/fuel/how-i-eat" className="rounded-xl border border-border bg-card p-5">
             <p className="font-serif italic text-xl">How I eat</p>
