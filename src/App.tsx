@@ -26,7 +26,10 @@ import BottomNav from "./components/BottomNav";
 import ContentLibrary from "./pages/ContentLibrary";
 import Fuel from "./pages/Fuel";
 import HowIEat from "./pages/HowIEat";
-import WhatIEat from "./pages/WhatIEat";
+import FuelRecipes from "./pages/FuelRecipes";
+import FuelRecipe from "./pages/FuelRecipe";
+import FuelReview from "./pages/FuelReview";
+import FeedRecipes from "./pages/feed/FeedRecipes";
 import TheChain from "./pages/TheChain";
 import Move from "./pages/Move";
 import Onboarding from "./pages/Onboarding";
@@ -62,9 +65,12 @@ const App = () => (
             <Route path="/terms" element={<Legal doc="terms" />} />
             <Route path="/membership" element={<ProtectedRoute requireAccess={false}><Membership /></ProtectedRoute>} />
             <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
-            <Route path="/fuel" element={<Fuel />} />
+            <Route path="/fuel" element={<ProtectedRoute><Fuel /></ProtectedRoute>} />
             <Route path="/fuel/how-i-eat" element={<HowIEat />} />
-            <Route path="/fuel/what-i-eat" element={<ProtectedRoute><WhatIEat /></ProtectedRoute>} />
+            <Route path="/fuel/recipes" element={<ProtectedRoute><FuelRecipes /></ProtectedRoute>} />
+            <Route path="/fuel/recipes/:id" element={<ProtectedRoute><FuelRecipe /></ProtectedRoute>} />
+            <Route path="/fuel/review" element={<ProtectedRoute><FuelReview /></ProtectedRoute>} />
+            <Route path="/fuel/what-i-eat" element={<Navigate to="/fuel/recipes" replace />} />
             <Route path="/move" element={<ProtectedRoute><Move /></ProtectedRoute>} />
             <Route path="/chain" element={<ProtectedRoute><TheChain /></ProtectedRoute>} />
             <Route path="/think" element={<ProtectedRoute><Think /></ProtectedRoute>} />
@@ -78,6 +84,7 @@ const App = () => (
             <Route path="/feed/launch" element={<AdminRoute><FeedLaunch /></AdminRoute>} />
             <Route path="/feed/waitlist" element={<AdminRoute><FeedWaitlist /></AdminRoute>} />
             <Route path="/feed/visits" element={<AdminRoute><FeedVisits /></AdminRoute>} />
+            <Route path="/feed/recipes" element={<AdminRoute><FeedRecipes /></AdminRoute>} />
             <Route path="/feed/settings" element={<AdminRoute><FeedSettings /></AdminRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
