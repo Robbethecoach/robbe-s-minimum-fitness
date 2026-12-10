@@ -7,6 +7,7 @@ import { useWeekPlan } from '@/hooks/useWeekPlan';
 import { useChainStreak } from '@/hooks/useChainStreak';
 import { SESSION_NAMES, STRENGTH_SESSIONS } from '@/lib/allocation';
 import { SESSION_MINUTES, nextSession, todayNotes } from '@/lib/today';
+import InstallCard from '@/components/InstallCard';
 
 /** /today — the member's home: today's session, the week at a glance, a few plan notes. */
 const Today = () => {
@@ -81,6 +82,8 @@ const Today = () => {
         <p className="mt-1 text-[13px] text-muted-foreground">
           Block {activeBlock?.block_number ?? plan?.block_number ?? 1} · week {currentWeek} · {target.isDeload ? 'deload' : target.label}
         </p>
+
+        <InstallCard />
 
         {/* Today's session */}
         <section className="mt-6 rounded-2xl border border-border bg-card p-6">
