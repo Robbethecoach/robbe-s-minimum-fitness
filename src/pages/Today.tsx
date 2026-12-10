@@ -8,11 +8,14 @@ import { useChainStreak } from '@/hooks/useChainStreak';
 import { SESSION_NAMES, STRENGTH_SESSIONS } from '@/lib/allocation';
 import { SESSION_MINUTES, nextSession, todayNotes } from '@/lib/today';
 import InstallCard from '@/components/InstallCard';
+import { useRunningPlan } from '@/hooks/useRunningPlan';
+import { formatPace } from '@/lib/zones';
 
 /** /today — the member's home: today's session, the week at a glance, a few plan notes. */
 const Today = () => {
   const { user, profile, activeBlock, plan, currentWeek, target, hasRunTest, week, weekStart, isCompleted } = useWeekPlan();
   const { data: streak } = useChainStreak();
+  const running = useRunningPlan();
   const todayDate = format(new Date(), 'yyyy-MM-dd');
 
   const { data: checkinDone } = useQuery({
@@ -62,7 +65,10 @@ const Today = () => {
 
   const slot = week.find((w) => w.date === todayDate);
   const next = nextSession(week, todayDate);
-  const done = slot ? isCompleted(slot.view, slot.date) : false;
+  const run = slot?.session === 'RUN' ? running.sessionFor(slot.day) : null;
+  const doneOn = (w: { session: string | null; view: Parameters<typeof isCompleted>[0]; date: string }) =>
+    w.session === 'RUN' ? !!running.loggedOn(w.date) : isCompleted(w.view, w.date);
+  const done = slot ? doneOn(slot) : false;
   const conditioningPlanned = week.some((w) => w.session && ['E', 'F', 'RUN'].includes(w.session));
   const notes = todayNotes({
     weekInBlock: currentWeek,
@@ -72,7 +78,7 @@ const Today = () => {
     weekday: new Date().getDay(),
     checkinDoneThisWeek: !!checkinDone,
   });
-  const doneCount = week.filter((w) => w.session && isCompleted(w.view, w.date)).length;
+  const doneCount = week.filter((w) => w.session && doneOn(w)).length;
   const plannedCount = week.filter((w) => w.session).length;
 
   return (
@@ -92,15 +98,17 @@ const Today = () => {
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">Today</p>
-                  <h1 className="mt-1 font-serif italic text-4xl">{slot.view?.title ?? SESSION_NAMES[slot.session]}</h1>
+                  <h1 className="mt-1 font-serif italic text-4xl">{run ? run.title : slot.view?.title ?? SESSION_NAMES[slot.session]}</h1>
                   <p className="mt-2 text-[13px] text-muted-foreground">
-                    Session {slot.session === 'RUN' ? 'run' : slot.session} · {SESSION_MINUTES[slot.session]}
+                    {run
+                      ? `${run.minutes} min${run.km ? ` · ~${run.km} km` : ''}${run.pace ? ` · zone ${run.zone} ${formatPace(run.pace.fast)}–${formatPace(run.pace.slow)} /km` : ''}`
+                      : `Session ${slot.session === 'RUN' ? 'run' : slot.session} · ${SESSION_MINUTES[slot.session]}`}
                     {STRENGTH_SESSIONS.includes(slot.session) && !target.isDeload ? ` · stop ${target.rirMain} reps before failure on main lifts` : ''}
                   </p>
                 </div>
                 {done && <span className="flex items-center gap-1 rounded-full bg-accent/15 px-3 py-1 text-[12px] text-accent"><Check className="h-3.5 w-3.5" /> Done</span>}
               </div>
-              {slot.view ? (
+              {slot.view || run ? (
                 <Link
                   to={`/move?day=${slot.date}`}
                   className={`mt-6 block rounded-lg px-6 py-[14px] text-center text-[13px] font-medium uppercase tracking-[0.08em] ${done ? 'border border-border text-foreground' : 'bg-primary text-primary-foreground'}`}
@@ -108,7 +116,9 @@ const Today = () => {
                   {done ? 'View session' : 'Start session'}
                 </Link>
               ) : (
-                <p className="mt-6 text-[13px] text-muted-foreground">This session isn't uploaded yet for this week.</p>
+                <p className="mt-6 text-[13px] text-muted-foreground">
+                  {slot.session === 'RUN' ? (running.needsIntake ? 'Answer five running questions in Move to get your plan.' : 'Your running plan is on its way.') : "This session isn't uploaded yet for this week."}
+                </p>
               )}
             </>
           ) : (
@@ -145,12 +155,12 @@ const Today = () => {
           </div>
           <div className="grid grid-cols-7 gap-1.5">
             {week.map((w) => {
-              const isDone = w.session ? isCompleted(w.view, w.date) : false;
+              const isDone = w.session ? doneOn(w) : false;
               const isToday = w.date === todayDate;
               return (
                 <Link
                   key={w.date}
-                  to={w.view ? `/move?day=${w.date}` : '/move'}
+                  to={w.view || w.session === 'RUN' ? `/move?day=${w.date}` : '/move'}
                   className={`flex flex-col items-center gap-1 rounded-lg py-2 ${isToday ? 'bg-primary text-primary-foreground' : 'bg-card'}`}
                 >
                   <span className={`text-[11px] ${isToday ? 'opacity-80' : 'text-muted-foreground'}`}>{w.day.slice(0, 2)}</span>

@@ -103,7 +103,7 @@ export const useWeekPlan = () => {
         },
         days: days.length,
         // The running plan only starts once there is a 30-minute test to set the paces.
-        runningGoal: !!profile.conditioning_goal && profile.conditioning_goal !== 'fitter' && hasRunTest,
+        runningGoal: profile.conditioning_goal && profile.conditioning_goal !== 'fitter' && hasRunTest ? profile.conditioning_goal : null,
         canDoIntervals: hasRunTest,
         weekInBlock: currentWeek,
       },
@@ -121,7 +121,7 @@ export const useWeekPlan = () => {
 
 
   return {
-    user, profile, plan, lastRunTest, activeBlock, blockWeeks, deloadWeek, currentWeek, target, hasRunTest,
+    user, profile, plan, lastRunTest, activeBlock, blockStart, blockWeeks, deloadWeek, currentWeek, target, hasRunTest,
     workoutBlocks, weekStart, completions, week, isCompleted,
   };
 };

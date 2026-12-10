@@ -11,7 +11,8 @@
 //   2. 3 days: A · F · B, with F replaced by an intensive session once every 4 weeks.
 //   3. Remaining days go to the qualities in proportion to the focus scores (1–5, relative).
 //   4. 3 strength sessions → the U1 · U2 · L split instead of repeating A or B.
-//   5. A running goal replaces E/F with running-plan sessions; around them only A and B.
+//   5. A running goal replaces E/F with running-plan sessions (count per goal distance, RUN_DAYS);
+//      A and B stay, days left over go to mobility C/D.
 //   6. No intervals for members who haven't completed the 30-minute test.
 // Sequencing (LURE 3.6, 9.8): no intervals the day before heavy legs, no two hard days
 // back to back where it can be avoided, repeated strength sessions spread out.
@@ -27,13 +28,16 @@ export interface FocusScores {
 export interface AllocationInput {
   scores: FocusScores;
   days: number;
-  /** Set when the member chose a running goal: the running plan fills the conditioning days. */
-  runningGoal?: boolean;
+  /** The member's running goal (5k, 10k, half_marathon, marathon) once the 30-minute test exists. */
+  runningGoal?: string | null;
   /** False until the member has completed the 30-minute test: no intervals before that. */
   canDoIntervals?: boolean;
   /** Week of the 4-week block (1–4). */
   weekInBlock?: number;
 }
+
+/** PLACEHOLDER (Robbe to confirm): runs a week per goal distance, capped at training days minus A and B. */
+export const RUN_DAYS: Record<string, number> = { '5k': 2, '10k': 3, half_marathon: 3, marathon: 4 };
 
 export const MIN_DAYS = 3;
 export const MAX_DAYS = 6;
@@ -106,7 +110,10 @@ export const allocateSessions = (input: AllocationInput): SessionCode[] => {
   const week = input.weekInBlock ?? 1;
 
   if (input.runningGoal) {
-    return ['A', 'B', ...Array<SessionCode>(days - 2).fill('RUN')];
+    // Rule 5: A and B stay; the goal distance sets the number of runs; days left over go to mobility.
+    const runs = Math.max(1, Math.min(RUN_DAYS[input.runningGoal] ?? 2, days - 2));
+    const mobility = Array.from({ length: days - 2 - runs }, (_, i): SessionCode => (i % 2 === 0 ? 'C' : 'D'));
+    return ['A', 'B', ...Array<SessionCode>(runs).fill('RUN'), ...mobility];
   }
 
   const extra = distributeExtraDays(input.scores, days - 3);
@@ -152,6 +159,7 @@ export const weekPenalty = (week: (SessionCode | null)[]): number => {
     const today = week[i];
     const tomorrow = week[(i + 1) % 7];
     if (today === 'E' && isLegs(tomorrow)) penalty += 100; // never intervals the day before legs
+    if (today === 'RUN' && tomorrow === 'RUN') penalty += 4; // spread runs, room for a hard run
     if (isHard(today) && isHard(tomorrow)) penalty += 10; // avoid two hard days in a row
     if (today && today === tomorrow) penalty += 5; // same session two days running
     if (isStrength(today) && isStrength(tomorrow)) penalty += 3; // spread strength

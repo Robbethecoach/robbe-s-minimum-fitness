@@ -11,7 +11,11 @@ import { type ExerciseOverride, type FocusProfile, prescribe } from '@/lib/presc
 import { SESSION_NAMES } from '@/lib/allocation';
 import { type LoggedSet, current1RM, loadIncrement, loadRange, weekTarget } from '@/lib/strength';
 import { useWeekPlan } from '@/hooks/useWeekPlan';
+import { useRunningPlan } from '@/hooks/useRunningPlan';
+import { RunDetail, RunningIntake, runSummary } from '@/components/move/Running';
 import { type Exercise, type SessionView } from '@/lib/sessionView';
+
+const GOAL_LABEL: Record<string, string> = { '5k': '5 km', '10k': '10 km', half_marathon: 'half marathon', marathon: 'marathon' };
 
 interface Override extends ExerciseOverride {
   exercise_id: string;
@@ -20,21 +24,42 @@ interface Override extends ExerciseOverride {
 const Move = () => {
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<{ view: SessionView; date: string; day: string } | null>(null);
+  const [selectedRun, setSelectedRun] = useState<{ date: string; day: string } | null>(null);
   const {
     user, profile, plan, lastRunTest, activeBlock, blockWeeks, deloadWeek, currentWeek, target, week, isCompleted,
   } = useWeekPlan();
+  const running = useRunningPlan();
 
   // Deep link from Today: /move?day=YYYY-MM-DD opens that day's session.
   const [params, setParams] = useSearchParams();
   useEffect(() => {
     const day = params.get('day');
     if (!day || selected) return;
-    const slot = week.find((w) => w.date === day && w.view);
+    const slot = week.find((w) => w.date === day && (w.view || w.session === 'RUN'));
     if (slot?.view) {
       setSelected({ view: slot.view, date: slot.date, day: slot.day });
       setParams({}, { replace: true });
+    } else if (slot?.session === 'RUN' && running.sessionFor(slot.day)) {
+      setSelectedRun({ date: slot.date, day: slot.day });
+      setParams({}, { replace: true });
     }
-  }, [params, week, selected, setParams]);
+  }, [params, week, selected, setParams, running]);
+
+  const runSession = selectedRun ? running.sessionFor(selectedRun.day) : null;
+  if (selectedRun && runSession && running.weekPlan && running.runPlan) {
+    return (
+      <RunDetail
+        userId={user!.id}
+        date={selectedRun.date}
+        day={selectedRun.day}
+        session={runSession}
+        week={running.weekPlan}
+        plan={running.runPlan}
+        logged={running.loggedOn(selectedRun.date)}
+        onBack={() => setSelectedRun(null)}
+      />
+    );
+  }
 
   if (selected && profile && activeBlock) {
     return (
@@ -108,11 +133,28 @@ const Move = () => {
           })}
         </section>
 
+        {running.needsIntake && (
+          <RunningIntake
+            userId={user!.id}
+            goalLabel={GOAL_LABEL[running.goal ?? ''] ?? 'running'}
+            onSaved={() => queryClient.invalidateQueries({ queryKey: ['running_intake'] })}
+          />
+        )}
+        {running.building && (
+          <p className="mb-8 rounded-xl bg-card px-4 py-3.5 text-[14px]">Writing your running plan for this block… this takes about a minute.</p>
+        )}
+        {running.buildError && !running.building && (
+          <p className="mb-8 rounded-xl bg-card px-4 py-3.5 text-[14px]">
+            Your running plan could not be built ({running.buildError.message}). <button onClick={running.rebuild} className="underline">Try again</button>
+          </p>
+        )}
+
         <section className="mb-12">
           <h3 className="text-[12px] tracking-[0.08em] uppercase font-medium mb-4">This week</h3>
           <div className="space-y-2">
             {week.map((slot) => {
-              const done = isCompleted(slot.view, slot.date);
+              const run = slot.session === 'RUN' ? running.sessionFor(slot.day) : null;
+              const done = slot.session === 'RUN' ? !!running.loggedOn(slot.date) : isCompleted(slot.view, slot.date);
               const isToday = slot.date === today;
               if (!slot.session) {
                 return (
@@ -130,10 +172,12 @@ const Move = () => {
                     {slot.session === 'RUN' ? 'R' : slot.session}
                   </span>
                   <span className="flex-1 text-left">
-                    <span className="block text-[15px]">{slot.view?.title ?? SESSION_NAMES[slot.session]}</span>
+                    <span className="block text-[15px]">{run ? run.title : slot.view?.title ?? SESSION_NAMES[slot.session]}</span>
                     <span className="block text-[12px] text-muted-foreground">
                       {slot.session === 'RUN'
-                        ? 'From your running plan'
+                        ? run
+                          ? `${runSummary(run).split(' · ').slice(1).join(' · ')}${isToday ? ' · today' : ''}${done ? ' · done' : ''}`
+                          : running.needsIntake ? 'Answer the running questions above' : 'Your running plan is on its way'
                         : slot.view
                           ? `${isToday ? 'Today' : ''}${done ? (isToday ? ' · done' : 'Done') : ''}`
                           : 'Not uploaded yet for this week'}
@@ -142,6 +186,17 @@ const Move = () => {
                   {done && <Check className="h-4 w-4 text-accent" strokeWidth={2} />}
                 </>
               );
+              if (run) {
+                return (
+                  <button
+                    key={slot.day}
+                    onClick={() => setSelectedRun({ date: slot.date, day: slot.day })}
+                    className={`flex w-full items-center gap-4 rounded-xl border px-4 py-3 transition-colors hover:border-foreground/30 ${isToday ? 'border-foreground bg-card' : 'border-border bg-card/60'}`}
+                  >
+                    {content}
+                  </button>
+                );
+              }
               return slot.view ? (
                 <button
                   key={slot.day}

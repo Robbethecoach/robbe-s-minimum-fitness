@@ -45,8 +45,11 @@ describe('allocateSessions', () => {
     }
   });
 
-  it('a running goal fills the conditioning days with running-plan sessions', () => {
-    expect(sorted(allocateSessions({ scores: balanced, days: 5, runningGoal: true }))).toEqual(['A', 'B', 'RUN', 'RUN', 'RUN']);
+  it('a running goal sets the number of runs by distance; the rest goes to mobility', () => {
+    expect(sorted(allocateSessions({ scores: balanced, days: 5, runningGoal: '10k' }))).toEqual(['A', 'B', 'RUN', 'RUN', 'RUN']);
+    expect(sorted(allocateSessions({ scores: balanced, days: 6, runningGoal: '5k' }))).toEqual(['A', 'B', 'C', 'D', 'RUN', 'RUN']);
+    expect(sorted(allocateSessions({ scores: balanced, days: 6, runningGoal: 'marathon' }))).toEqual(['A', 'B', 'RUN', 'RUN', 'RUN', 'RUN']);
+    expect(sorted(allocateSessions({ scores: balanced, days: 3, runningGoal: 'marathon' }))).toEqual(['A', 'B', 'RUN']);
   });
 
   it('distributes extra days in proportion to the scores', () => {

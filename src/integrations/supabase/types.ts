@@ -1192,6 +1192,131 @@ export type Database = {
         }
         Relationships: []
       }
+      run_logs: {
+        Row: {
+          avg_hr: number | null
+          created_at: string
+          distance_km: number | null
+          duration_sec: number | null
+          feel: number | null
+          id: string
+          note: string | null
+          plan_id: string | null
+          run_date: string
+          session_type: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          avg_hr?: number | null
+          created_at?: string
+          distance_km?: number | null
+          duration_sec?: number | null
+          feel?: number | null
+          id?: string
+          note?: string | null
+          plan_id?: string | null
+          run_date?: string
+          session_type?: string | null
+          user_id: string
+        }
+        Update: {
+          avg_hr?: number | null
+          created_at?: string
+          distance_km?: number | null
+          duration_sec?: number | null
+          feel?: number | null
+          id?: string
+          note?: string | null
+          plan_id?: string | null
+          run_date?: string
+          session_type?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "run_logs_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "running_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      running_intake: {
+        Row: {
+          created_at: string
+          goal_time_sec: number | null
+          km_per_week: number
+          other_sports: string | null
+          race_date: string | null
+          updated_at: string
+          user_id: string
+          years_running: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          goal_time_sec?: number | null
+          km_per_week: number
+          other_sports?: string | null
+          race_date?: string | null
+          updated_at?: string
+          user_id: string
+          years_running?: number
+        }
+        Update: {
+          created_at?: string
+          goal_time_sec?: number | null
+          km_per_week?: number
+          other_sports?: string | null
+          race_date?: string | null
+          updated_at?: string
+          user_id?: string
+          years_running?: number
+        }
+        Relationships: []
+      }
+      running_plans: {
+        Row: {
+          attempts: number
+          block_start: string
+          context: NonNullable<Json>
+          created_at: string
+          goal: string
+          id: string
+          notes: string[]
+          plan: NonNullable<Json>
+          source: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          block_start: string
+          context: NonNullable<Json>
+          created_at?: string
+          goal: string
+          id?: string
+          notes?: string[]
+          plan: NonNullable<Json>
+          source: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          block_start?: string
+          context?: NonNullable<Json>
+          created_at?: string
+          goal?: string
+          id?: string
+          notes?: string[]
+          plan?: NonNullable<Json>
+          source?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       suggestions: {
         Row: {
           created_at: string
