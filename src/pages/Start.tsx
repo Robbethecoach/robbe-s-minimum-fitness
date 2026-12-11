@@ -1,0 +1,183 @@
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { callFunction } from '@/lib/functions';
+
+/** Founding launch date and offer, shown on the waitlist page. */
+export const LAUNCH_LABEL = 'Monday 4 January';
+
+const GOALS = [
+  { key: 'strength', label: 'Get stronger' },
+  { key: 'running', label: 'Run better' },
+  { key: 'pain_free', label: 'Move without pain' },
+] as const;
+type Goal = (typeof GOALS)[number]['key'];
+
+const POINTS = [
+  { title: 'A new 4-week block every month', body: 'Three building weeks and a deload. Everyone trains the same sessions; the dose fits your focus and your days.' },
+  { title: 'Weights from your own numbers', body: 'Log weight, reps and how many reps you had left. The app turns that into a load range for every lift, week after week.' },
+  { title: 'Strength, mobility and conditioning', body: 'Pick what matters most to you, 3 to 6 days a week. A running goal gets zones from your own test.' },
+];
+
+type Status = 'idle' | 'sending' | 'sent' | 'confirmed' | 'left' | 'error';
+
+/** /start — the waitlist page for the founding launch. Public, one screen, no menu. */
+const Start = () => {
+  const [params] = useSearchParams();
+  const [email, setEmail] = useState('');
+  const [goal, setGoal] = useState<Goal | null>(null);
+  const [marketing, setMarketing] = useState(false);
+  const [website, setWebsite] = useState(''); // honeypot, hidden from people
+  const [status, setStatus] = useState<Status>('idle');
+  const [error, setError] = useState('');
+
+  // Links from the emails: confirm the spot, or leave the list.
+  useEffect(() => {
+    const confirm = params.get('confirm');
+    const unsubscribe = params.get('unsubscribe');
+    const token = confirm ?? unsubscribe;
+    if (!token) return;
+    setStatus('sending');
+    callFunction('waitlist', { action: confirm ? 'confirm' : 'unsubscribe', token })
+      .then(() => setStatus(confirm ? 'confirmed' : 'left'))
+      .catch((e: Error) => {
+        setError(e.message);
+        setStatus('error');
+      });
+  }, [params]);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (!goal) return setError('Pick what you want most.');
+    setStatus('sending');
+    try {
+      await callFunction('waitlist', {
+        email,
+        goal,
+        marketing,
+        website,
+        ref: params.get('ref'),
+        source: params.get('utm_source') ?? (document.referrer ? new URL(document.referrer).hostname : null),
+      });
+      setStatus('sent');
+    } catch (err) {
+      setError((err as Error).message);
+      setStatus('idle');
+    }
+  };
+
+  const input =
+    'w-full border border-border bg-card px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-foreground/30 rounded-lg';
+  const pill = (on: boolean) =>
+    `rounded-full border px-4 py-2 text-[13px] transition-colors ${on ? 'border-foreground bg-foreground text-background' : 'border-border text-muted-foreground hover:text-foreground'}`;
+
+  const fromEmailLink = params.get('confirm') || params.get('unsubscribe');
+
+  return (
+    <div className="min-h-screen">
+      <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-6">
+        <span className="font-serif italic text-xl">robbethecoach</span>
+        <Link to="/auth" className="text-[12px] font-medium tracking-[0.1em] uppercase text-muted-foreground hover:text-foreground">
+          Sign in
+        </Link>
+      </header>
+
+      <main className="mx-auto grid max-w-5xl gap-14 px-6 pb-20 pt-6 md:grid-cols-[1.1fr_1fr] md:gap-16 md:pt-14">
+        <section>
+          <p className="text-[12px] tracking-[0.12em] uppercase text-muted-foreground">Minimum Fitness</p>
+          <h1 className="mt-4 font-serif italic text-4xl leading-[1.1] md:text-6xl">
+            Train 3 to 6 days a week on a plan that adjusts to you.
+          </h1>
+          <p className="mt-6 max-w-md text-[15px] leading-relaxed text-muted-foreground">
+            My coaching method as an app: strength, mobility and conditioning in 4-week blocks, with loads from your own
+            numbers. Without the coaching price.
+          </p>
+          <ul className="mt-10 space-y-6">
+            {POINTS.map((p) => (
+              <li key={p.title} className="border-l border-accent pl-4">
+                <p className="font-medium text-[15px]">{p.title}</p>
+                <p className="mt-1 text-[14px] leading-relaxed text-muted-foreground">{p.body}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-10 text-[13px] text-muted-foreground">Robbe, coach in Gent for seven years.</p>
+        </section>
+
+        <section className="md:pt-4">
+          <div className="rounded-2xl border border-border bg-card p-6 md:p-8">
+            <p className="text-[12px] tracking-[0.12em] uppercase text-accent">50 founding spots</p>
+            <p className="mt-2 font-serif italic text-3xl">€49 every 4 weeks</p>
+            <p className="mt-3 text-[14px] leading-relaxed text-muted-foreground">
+              Opens {LAUNCH_LABEL}. The waitlist gets 48 hours first. Start with 14 free days, no card needed. Founding
+              members keep their price as long as they stay; after 50 it's €75.
+            </p>
+
+            <div className="mt-6 border-t border-border pt-6">
+              {status === 'sent' ? (
+                <div role="status">
+                  <p className="font-serif italic text-2xl">Check your inbox</p>
+                  <p className="mt-2 text-[14px] leading-relaxed text-muted-foreground">
+                    Click the link in the email to confirm your spot. No email after a few minutes? Look in your spam folder.
+                  </p>
+                </div>
+              ) : status === 'confirmed' ? (
+                <div role="status">
+                  <p className="font-serif italic text-2xl">You're on the list</p>
+                  <p className="mt-2 text-[14px] leading-relaxed text-muted-foreground">
+                    Your invite comes on {LAUNCH_LABEL}, 48 hours before anyone else.
+                  </p>
+                </div>
+              ) : status === 'left' ? (
+                <div role="status">
+                  <p className="font-serif italic text-2xl">You've left the waitlist</p>
+                  <p className="mt-2 text-[14px] text-muted-foreground">No more emails. You can join again any time.</p>
+                </div>
+              ) : fromEmailLink && status !== 'error' ? (
+                <p className="text-[13px] text-muted-foreground">One moment…</p>
+              ) : (
+                <form onSubmit={submit} className="flex flex-col gap-5">
+                  <div>
+                    <p className="mb-2 text-[13px]">What do you want most?</p>
+                    <div className="flex flex-wrap gap-2">
+                      {GOALS.map((g) => (
+                        <button key={g.key} type="button" aria-pressed={goal === g.key} onClick={() => setGoal(g.key)} className={pill(goal === g.key)}>
+                          {g.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <input type="email" required placeholder="Your email" value={email} onChange={(e) => setEmail(e.target.value)} className={input} autoComplete="email" aria-label="Email" />
+                  <input
+                    type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website"
+                    value={website} onChange={(e) => setWebsite(e.target.value)} className="hidden"
+                  />
+                  <label className="flex items-start gap-3 text-[13px] leading-relaxed text-muted-foreground">
+                    <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[hsl(var(--accent))]" />
+                    <span>Also send me a few short emails on the method before launch (optional).</span>
+                  </label>
+                  {error && <p className="text-sm text-destructive">{error}</p>}
+                  <button type="submit" disabled={status === 'sending'}
+                    className="rounded-lg bg-primary px-8 py-[14px] text-[13px] font-medium tracking-[0.08em] uppercase text-primary-foreground transition-colors hover:bg-foreground/90 disabled:opacity-40">
+                    {status === 'sending' ? '...' : 'Join the waitlist'}
+                  </button>
+                  <p className="text-[12px] leading-relaxed text-muted-foreground">
+                    We'll ask you to confirm by email. See the <Link to="/privacy" className="underline underline-offset-2">privacy policy</Link>.
+                  </p>
+                </form>
+              )}
+              {status === 'error' && <p className="text-sm text-destructive">{error}</p>}
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="mx-auto flex max-w-5xl gap-4 px-6 pb-10 text-[12px] text-muted-foreground">
+        <Link to="/terms" className="hover:text-foreground">Terms</Link>
+        <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
+        <span>robbethecoach · Gent</span>
+      </footer>
+    </div>
+  );
+};
+
+export default Start;
