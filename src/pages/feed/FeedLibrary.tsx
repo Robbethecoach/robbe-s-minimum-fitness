@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { ExerciseVideo, hasVideo, youtubeId } from '@/components/move/ExerciseVideo';
 import FeedLayout from './FeedLayout';
 import { defaultDose, formatEmom, formatSetsReps, parseEmom, parseSetsReps } from '@/lib/feed';
 import { focusLabel, roleLabel, type Quality, type Region, type Role, type Unit } from '@/lib/session';
@@ -24,6 +25,7 @@ type LibraryExercise = {
   progression_id: string | null;
   category: string | null;
   source_file: string | null;
+  stream_uid: string | null;
   needs_review: boolean;
   review_note: string | null;
 };
@@ -71,6 +73,7 @@ interface Draft {
   review_note: string | null;
   category: string | null;
   source_file: string | null;
+  stream_uid: string | null;
 }
 
 const emptyDraft = (): Draft => ({
@@ -92,6 +95,7 @@ const emptyDraft = (): Draft => ({
   review_note: null,
   category: null,
   source_file: null,
+  stream_uid: null,
 });
 
 const fromRow = (r: LibraryExercise): Draft => ({
@@ -114,6 +118,7 @@ const fromRow = (r: LibraryExercise): Draft => ({
   review_note: r.review_note,
   category: r.category,
   source_file: r.source_file,
+  stream_uid: r.stream_uid,
 });
 
 const pill = (active: boolean) =>
@@ -121,7 +126,6 @@ const pill = (active: boolean) =>
 
 const inputClass = 'h-10 w-full rounded-lg border border-border bg-background px-3 text-sm focus:outline-none focus:border-foreground/40';
 
-const youtubeId = (url: string) => url.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([^&\s?/]+)/)?.[1];
 
 const FeedLibrary = () => {
   const queryClient = useQueryClient();
@@ -209,7 +213,7 @@ const FeedLibrary = () => {
   });
 
   const others = library.filter((x) => x.id !== draft.id);
-  const vid = youtubeId(draft.video_url);
+  const vid = hasVideo(draft);
 
   return (
     <FeedLayout>
@@ -234,7 +238,7 @@ const FeedLibrary = () => {
             <label className="text-[13px] font-medium space-y-1.5 block">Name
               <input value={draft.name} onChange={(e) => update({ name: e.target.value })} className={inputClass} />
             </label>
-            <label className="text-[13px] font-medium space-y-1.5 block">Video (YouTube, unlisted)
+            <label className="text-[13px] font-medium space-y-1.5 block">{draft.stream_uid ? 'Video: linked from Cloudflare Stream. A YouTube link here is only a fallback.' : 'Video (YouTube, unlisted)'}
               <input value={draft.video_url} onChange={(e) => update({ video_url: e.target.value })} placeholder="https://youtu.be/…" className={inputClass} />
             </label>
           </div>
@@ -325,7 +329,7 @@ const FeedLibrary = () => {
           <p className="text-[11px] tracking-[0.14em] uppercase text-muted-foreground">How members see it</p>
           <div className="max-w-sm overflow-hidden rounded-2xl border border-border bg-card">
             {vid ? (
-              <div className="aspect-video"><iframe title="Preview" src={`https://www.youtube-nocookie.com/embed/${vid}`} className="h-full w-full" allowFullScreen /></div>
+              <ExerciseVideo key={draft.id ?? 'new'} lib={draft} />
             ) : (
               <div className="flex aspect-video items-center justify-center bg-foreground/90 text-[13px] text-background/70">No video yet</div>
             )}

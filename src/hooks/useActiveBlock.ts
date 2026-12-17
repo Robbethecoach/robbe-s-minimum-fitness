@@ -7,6 +7,7 @@ import { weekOfPlan } from '@/lib/blocks';
 
 export interface LibraryDetail extends LibraryRow {
   video_url: string | null;
+  stream_uid: string | null;
   cues: string[];
   regression_id: string | null;
   progression_id: string | null;

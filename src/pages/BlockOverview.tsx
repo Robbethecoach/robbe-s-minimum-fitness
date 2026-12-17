@@ -6,13 +6,13 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useUserProfile } from '@/hooks/useUserProfile';
 import { useActiveBlock, type ActiveBlock } from '@/hooks/useActiveBlock';
 import { supabase } from '@/integrations/supabase/client';
+import { ExerciseVideoPoster } from '@/components/move/ExerciseVideo';
 import { planWeek } from '@/lib/allocation';
 import { toPlacement } from '@/lib/feed';
 import { focusLabel, orderKey, roleLabel, type Placement } from '@/lib/session';
 
 type Row = ActiveBlock['rows'][number];
 
-const youtubeId = (url: string | null | undefined) => url?.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([^&\s?/]+)/)?.[1];
 
 /** Which session codes put this exercise in the member's week (U1/U2/L come from A/B). */
 const sessionsUsing = (codes: string[], dayType: string, p: Placement) => {
@@ -143,24 +143,13 @@ const BlockOverview = () => {
 };
 
 const OverviewCard = ({ row, p, codes, names, watched, onToggle }: { row: Row; p: Placement; codes: string[]; names: Record<string, string>; watched: boolean; onToggle: (on: boolean) => void }) => {
-  const [playing, setPlaying] = useState(false);
   const lib = row.library!;
-  const vid = youtubeId(lib.video_url);
   const easier = lib.regression_id ? names[lib.regression_id] : null;
   const harder = lib.progression_id ? names[lib.progression_id] : null;
 
   return (
     <article className="overflow-hidden rounded-2xl border border-border bg-card">
-      {vid && (playing ? (
-        <div className="aspect-video">
-          <iframe title={`${lib.name} demo`} src={`https://www.youtube-nocookie.com/embed/${vid}?autoplay=1`} className="h-full w-full" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
-        </div>
-      ) : (
-        <button onClick={() => setPlaying(true)} aria-label={`Play ${lib.name} demo`} className="relative block aspect-video w-full bg-foreground">
-          <img src={`https://i.ytimg.com/vi/${vid}/hqdefault.jpg`} alt="" className="h-full w-full object-cover opacity-80" loading="lazy" />
-          <span className="absolute inset-0 flex items-center justify-center"><Play className="h-10 w-10 text-background" strokeWidth={1.2} /></span>
-        </button>
-      ))}
+      <ExerciseVideoPoster lib={lib} />
       <div className="space-y-2 p-4">
         <div className="flex items-baseline justify-between gap-3">
           <h3 className="text-[17px] font-semibold">{lib.name}</h3>

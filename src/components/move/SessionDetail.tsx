@@ -9,6 +9,7 @@ import { toPlacement } from '@/lib/feed';
 import { composeSession, placementsForSession, type Placement, type SessionItem } from '@/lib/session';
 import { type LoggedSet, current1RM, loadIncrement, loadRange, weekTarget } from '@/lib/strength';
 import type { FocusProfile } from '@/lib/prescription';
+import { ExerciseVideo, hasVideo } from '@/components/move/ExerciseVideo';
 
 interface Props {
   block: ActiveBlock;
@@ -26,7 +27,6 @@ interface Props {
 
 type SetInput = { weight: string; reps: string; rir: string; done: boolean };
 const toNumber = (v: string) => (v.trim() === '' ? null : Number(v.replace(',', '.')));
-const youtubeId = (url: string | null | undefined) => url?.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([^&\s?/]+)/)?.[1];
 
 /** A session from a published block: automatic order, supersets, EMOM, 60-minute check, set logging. */
 const SessionDetail = ({ block, code, title, day, date, completed, onBack, userId, weekNumber, deloadWeek, profile }: Props) => {
@@ -234,7 +234,7 @@ const ItemCard = ({ item, row, names, firstWeek, range, sets, onSetChange }: {
   const [timer, setTimer] = useState(false);
   const p = item.placement;
   const lib = row.library;
-  const vid = youtubeId(lib?.video_url);
+  const vid = hasVideo(lib);
   const easier = lib?.regression_id ? names[lib.regression_id] : null;
   const harder = lib?.progression_id ? names[lib.progression_id] : null;
   const strength = p.quality === 'strength';
@@ -273,11 +273,7 @@ const ItemCard = ({ item, row, names, firstWeek, range, sets, onSetChange }: {
         </div>
       </div>
 
-      {video && vid && (
-        <div className="mt-4 aspect-video">
-          <iframe title={`${p.name} demo`} src={`https://www.youtube-nocookie.com/embed/${vid}`} className="h-full w-full rounded-md" allowFullScreen allow="encrypted-media; picture-in-picture" />
-        </div>
-      )}
+      {video && vid && lib && <ExerciseVideo lib={lib} autoplay className="mt-4 overflow-hidden rounded-md" />}
       {timer && p.emom_interval_sec && <EmomTimer intervalSec={p.emom_interval_sec} rounds={item.prescription.sets} />}
 
       {range && (
