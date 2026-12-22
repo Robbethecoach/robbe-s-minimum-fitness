@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Check, ChevronDown, Play, Timer } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, Check, ChevronDown, Play, Timer } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import EmomTimer from './EmomTimer';
 import { useTiming } from '@/hooks/useMethodSettings';
-import type { ActiveBlock } from '@/hooks/useActiveBlock';
+import type { ActiveBlock, LibraryDetail } from '@/hooks/useActiveBlock';
 import { toPlacement } from '@/lib/feed';
 import { composeSession, placementsForSession, type Placement, type SessionItem } from '@/lib/session';
 import { type LoggedSet, current1RM, loadIncrement, loadRange, weekTarget } from '@/lib/strength';
 import type { FocusProfile } from '@/lib/prescription';
+import { overloadText } from '@/lib/overload';
 import { type SetValues, setProblem, setRows } from '@/lib/setLog';
 import { ExerciseVideo, hasVideo } from '@/components/move/ExerciseVideo';
 
@@ -33,6 +34,8 @@ const SessionDetail = ({ block, code, title, day, date, completed, onBack, userI
   const queryClient = useQueryClient();
   const [includeAll, setIncludeAll] = useState<boolean | null>(null);
   const [inputs, setInputs] = useState<Record<string, SetInput[]>>({});
+  // Machine or free version, per exercise. Unset = what the member did last time.
+  const [machineOn, setMachineOn] = useState<Record<string, boolean>>({});
   const [formError, setFormError] = useState('');
   const [showRir, setShowRir] = useState(false);
   const { data: timing } = useTiming();
@@ -58,7 +61,11 @@ const SessionDetail = ({ block, code, title, day, date, completed, onBack, userI
   const askLonger = composed.overLimit && includeAll === null && (profile.ask_when_longer ?? true);
 
   const rowFor = (id: string) => block.rows.find((r) => r.id === id)!;
-  const libraryIds = [...new Set(composed.items.map((i) => rowFor(i.placement.id).library?.id).filter(Boolean))] as string[];
+  const machineFor = (id: string): LibraryDetail | null => {
+    const m = rowFor(id).library?.machine_id;
+    return m ? block.machines[m] ?? null : null;
+  };
+  const libraryIds = [...new Set(composed.items.flatMap((i) => [rowFor(i.placement.id).library?.id, machineFor(i.placement.id)?.id]).filter(Boolean))] as string[];
 
   // History per library exercise, so weight estimates carry over from block to block.
   const { data: history } = useQuery({
@@ -66,37 +73,49 @@ const SessionDetail = ({ block, code, title, day, date, completed, onBack, userI
     queryFn: async () => {
       const { data, error } = await supabase
         .from('exercise_sets')
-        .select('weight_kg, reps, rir, logged_at, completion_id, exercise:exercises!inner(library_id)')
+        .select('weight_kg, reps, rir, logged_at, completion_id, library_id')
         .eq('user_id', userId)
-        .in('exercise.library_id', libraryIds)
+        .in('library_id', libraryIds)
         .order('logged_at', { ascending: false })
         .limit(400);
       if (error) throw error;
       const byLibrary: Record<string, LoggedSet[]> = {};
-      for (const row of data as unknown as (LoggedSet & { exercise: { library_id: string } })[]) {
-        (byLibrary[row.exercise.library_id] ??= []).push(row);
+      for (const row of data as (LoggedSet & { library_id: string })[]) {
+        (byLibrary[row.library_id] ??= []).push(row);
       }
       return byLibrary;
     },
     enabled: libraryIds.length > 0,
   });
 
+  /** The machine version, when the member uses it now. */
+  const activeMachine = (id: string): LibraryDetail | null => {
+    const machine = machineFor(id);
+    if (!machine) return null;
+    const last = (libId?: string) => history?.[libId ?? '']?.[0]?.logged_at ?? '';
+    return machineOn[id] ?? last(machine.id) > last(rowFor(id).library?.id) ? machine : null;
+  };
+  // Each version keeps its own typed sets, so switching back and forth loses nothing.
+  const inputKey = (id: string) => (activeMachine(id) ? `${id}:machine` : id);
+
   const isStrength = (i: SessionItem) => i.placement.quality === 'strength';
   const rangeFor = (i: SessionItem) => {
     if (!isStrength(i)) return null;
-    const libId = rowFor(i.placement.id).library?.id;
+    const libId = (activeMachine(i.placement.id) ?? rowFor(i.placement.id).library)?.id;
     const oneRm = libId ? current1RM(history?.[libId] ?? []) : null;
     return oneRm ? loadRange(oneRm, i.prescription.reps, i.prescription.rir, loadIncrement(i.placement.pattern)) : null;
   };
 
   const setsFor = (i: SessionItem): SetInput[] => {
-    const current = inputs[i.placement.id] ?? [];
+    const current = inputs[inputKey(i.placement.id)] ?? [];
     return Array.from({ length: i.prescription.sets }, (_, n) => current[n] ?? { weight: '', reps: '', rir: '', done: false });
   };
   const updateSet = (i: SessionItem, n: number, patch: Partial<SetInput>) => {
     const rows = setsFor(i);
     rows[n] = { ...rows[n], ...patch };
-    setInputs((prev) => ({ ...prev, [i.placement.id]: rows }));
+    const id = i.placement.id;
+    setInputs((prev) => ({ ...prev, [inputKey(id)]: rows }));
+    if (machineFor(id) && machineOn[id] === undefined) setMachineOn((prev) => ({ ...prev, [id]: !!activeMachine(id) }));
   };
 
   const sessionRowId = block.sessions.find((s) => s.day_type === code)?.id ?? block.rows.find((r) => r.id === composed.items[0]?.placement.id)?.workout_block_id;
@@ -104,8 +123,17 @@ const SessionDetail = ({ block, code, title, day, date, completed, onBack, userI
   const complete = useMutation({
     mutationFn: async () => {
       // One call: the session and its sets are saved together, and trying again is safe.
+      const sets: Record<string, SetInput[]> = {};
+      const done: Record<string, string> = {};
+      for (const r of block.rows) {
+        const typed = inputs[inputKey(r.id)];
+        if (!typed) continue;
+        sets[r.id] = typed;
+        const machine = activeMachine(r.id);
+        if (machine) done[r.id] = machine.id;
+      }
       const { error } = await supabase.rpc('complete_session', {
-        _workout_block_id: sessionRowId!, _week_number: weekNumber, _day_date: date, _sets: setRows(inputs),
+        _workout_block_id: sessionRowId!, _week_number: weekNumber, _day_date: date, _sets: setRows(sets, done),
       });
       if (error) throw error;
     },
@@ -118,10 +146,10 @@ const SessionDetail = ({ block, code, title, day, date, completed, onBack, userI
 
   const handleComplete = () => {
     for (const item of composed.items) {
-      for (const s of inputs[item.placement.id] ?? []) {
+      for (const s of inputs[inputKey(item.placement.id)] ?? []) {
         const problem = setProblem(s);
         if (problem) {
-          setFormError(`${item.placement.name}: ${problem}`);
+          setFormError(`${activeMachine(item.placement.id)?.name ?? item.placement.name}: ${problem}`);
           return;
         }
         if (isStrength(item) && (s.weight.trim() || s.reps.trim()) && !s.rir.trim()) {
@@ -179,7 +207,11 @@ const SessionDetail = ({ block, code, title, day, date, completed, onBack, userI
               item={item}
               row={rowFor(item.placement.id)}
               names={block.names}
+              machine={machineFor(item.placement.id)}
+              onMachine={!!activeMachine(item.placement.id)}
+              onSwitch={completed ? null : (on) => setMachineOn((prev) => ({ ...prev, [item.placement.id]: on }))}
               firstWeek={weekNumber === 1}
+              deload={target.isDeload}
               range={rangeFor(item)}
               sets={completed ? null : setsFor(item)}
               onSetChange={(n, patch) => updateSet(item, n, patch)}
@@ -212,11 +244,15 @@ const SessionDetail = ({ block, code, title, day, date, completed, onBack, userI
 const RIR_OPTIONS = ['0', '1', '2', '3', '4', '5'];
 const unitText = (unit: string, reps: string) => (unit === 'seconds' ? `${reps} s` : unit === 'per_side' ? `${reps}/side` : reps);
 
-const ItemCard = ({ item, row, names, firstWeek, range, sets, onSetChange }: {
+const ItemCard = ({ item, row, names, machine, onMachine, onSwitch, firstWeek, deload, range, sets, onSetChange }: {
   item: SessionItem;
   row: ActiveBlock['rows'][number];
   names: Record<string, string>;
+  machine: LibraryDetail | null;
+  onMachine: boolean;
+  onSwitch: ((on: boolean) => void) | null;
   firstWeek: boolean;
+  deload: boolean;
   range: { low: number; high: number } | null;
   sets: SetInput[] | null;
   onSetChange: (n: number, patch: Partial<SetInput>) => void;
@@ -224,18 +260,20 @@ const ItemCard = ({ item, row, names, firstWeek, range, sets, onSetChange }: {
   const [video, setVideo] = useState(false);
   const [timer, setTimer] = useState(false);
   const p = item.placement;
-  const lib = row.library;
+  const lib = onMachine && machine ? machine : row.library;
   const vid = hasVideo(lib);
-  const easier = lib?.regression_id ? names[lib.regression_id] : null;
-  const harder = lib?.progression_id ? names[lib.progression_id] : null;
+  const easier = !onMachine && lib?.regression_id ? names[lib.regression_id] : null;
+  const harder = !onMachine && lib?.progression_id ? names[lib.progression_id] : null;
   const strength = p.quality === 'strength';
   const power = p.quality === 'power';
+  // Week 1 finds the level and the deload is easy on purpose: progress in the weeks between.
+  const overload = firstWeek || deload ? null : overloadText(lib) ?? (strength ? 'A little heavier or one more rep than last week.' : null);
 
   return (
     <div className={`rounded-xl border bg-card p-5 ${item.optional ? 'border-dashed border-foreground/30' : 'border-border'}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1">
-          <p className="text-base font-medium"><span className="mr-1.5 font-serif text-accent">{item.label}</span>{p.name}</p>
+          <p className="text-base font-medium"><span className="mr-1.5 font-serif text-accent">{item.label}</span>{onMachine && machine ? machine.name : p.name}</p>
           <p className="mt-1 text-[12px] text-muted-foreground">
             {item.prescription.sets} × {unitText(p.unit, item.prescription.reps)}
             {strength ? ` · ${item.prescription.rirLabel}` : power ? ' · fast and crisp' : ''}
@@ -248,7 +286,12 @@ const ItemCard = ({ item, row, names, firstWeek, range, sets, onSetChange }: {
               Week 1: {easier && <>too hard? {easier}</>}{easier && harder && ' · '}{harder && <>too easy? {harder}</>}
             </p>
           )}
-          {!firstWeek && strength && <p className="mt-1 text-[12px] text-muted-foreground">A little heavier or one more rep than last week.</p>}
+          {overload && <p className="mt-1.5 text-[13px]"><span className="text-muted-foreground">Progress:</span> {overload}</p>}
+          {machine && onSwitch && (
+            <button type="button" onClick={() => { setVideo(false); onSwitch(!onMachine); }} className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-full border border-border px-3.5 text-[13px] hover:border-foreground/40">
+              <ArrowLeftRight className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.5} /> {onMachine ? `Back to ${p.name}` : 'Machine version'}
+            </button>
+          )}
         </div>
         <div className="flex gap-2">
           {vid && (

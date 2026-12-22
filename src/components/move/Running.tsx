@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Check } from 'lucide-react';
+import { format, parseISO } from 'date-fns';
+import { ArrowLeft, Check, FileUp } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { formatPace } from '@/lib/zones';
+import { clock, parseRunFile } from '@/lib/runFile';
 import type { RunSession, RunWeek } from '@/lib/running';
 import type { RunLog, RunningPlanRow } from '@/hooks/useRunningPlan';
 import AiLabel from '@/components/AiLabel';
@@ -84,6 +86,26 @@ export const RunDetail = ({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
+  const [imported, setImported] = useState('');
+
+  const importFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // the same file can be picked again
+    if (!file) return;
+    setError('');
+    setImported('');
+    try {
+      const run = await parseRunFile(await file.arrayBuffer());
+      setF((p) => ({ ...p, km: run.km ? String(run.km) : '', time: run.seconds ? clock(run.seconds) : '', hr: run.avgHr ? String(run.avgHr) : '' }));
+      const other = run.start && format(run.start, 'yyyy-MM-dd') !== date;
+      setImported(other
+        ? `This run is from ${format(run.start!, 'EEE d MMM')}. It will be saved on ${format(parseISO(date), 'EEE d MMM')}.`
+        : 'Filled in from your file. Check it, pick how it felt, then tap Done.');
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -149,6 +171,14 @@ export const RunDetail = ({
         ) : (
           <form onSubmit={save} className="mt-6 rounded-2xl border border-border bg-card p-5">
             <p className={label}>Log this run</p>
+            {/* No accept filter: iPhones grey out .fit and .tcx when one is set. */}
+            <label className="mt-3 flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border text-[13px] focus-within:ring-1 focus-within:ring-foreground/30 hover:border-foreground/40">
+              <FileUp className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} /> Import from your watch
+              <input type="file" className="sr-only" onChange={importFile} />
+            </label>
+            <p className="mt-2 text-[12px] leading-relaxed text-muted-foreground" role="status">
+              {imported || 'Export the run from Garmin, Coros, Polar or Suunto as GPX, TCX or FIT. The file stays on your phone.'}
+            </p>
             <div className="mt-3 grid grid-cols-3 gap-3">
               <label><span className="text-[11px] text-muted-foreground">Km</span><input inputMode="decimal" className={`${input} mt-1`} value={f.km} onChange={(e) => setF({ ...f, km: e.target.value })} /></label>
               <label><span className="text-[11px] text-muted-foreground">Time</span><input className={`${input} mt-1`} placeholder="45 or 45:30" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></label>

@@ -11,6 +11,9 @@ export interface LibraryDetail extends LibraryRow {
   cues: string[];
   regression_id: string | null;
   progression_id: string | null;
+  machine_id: string | null;
+  overload_by: string[];
+  overload_note: string | null;
 }
 
 export interface ActiveBlock {
@@ -22,6 +25,8 @@ export interface ActiveBlock {
   rows: (PlacementRow & { workout_block_id: string; library: LibraryDetail | null })[];
   /** Names of exercises referenced as regression / progression. */
   names: Record<string, string>;
+  /** Machine versions, by library id. */
+  machines: Record<string, LibraryDetail>;
   /** The member's own start and length: joiners do the previous block for 5–7 weeks. */
   startDate: string;
   weeks: number;
@@ -76,7 +81,13 @@ export const useActiveBlock = () => {
         const { data: linked } = await supabase.from('exercise_library').select('id, name').in('id', linkIds);
         for (const l of linked ?? []) names[l.id] = l.name;
       }
-      return { ...block, sessions, rows: typedRows, names, ...timing };
+      const machineIds = [...new Set(typedRows.map((r) => r.library?.machine_id).filter(Boolean))] as string[];
+      const machines: Record<string, LibraryDetail> = {};
+      if (machineIds.length) {
+        const { data: found } = await supabase.from('exercise_library').select('*').in('id', machineIds);
+        for (const m of (found ?? []) as unknown as LibraryDetail[]) machines[m.id] = m;
+      }
+      return { ...block, sessions, rows: typedRows, names, machines, ...timing };
     },
     enabled: !!user,
   });

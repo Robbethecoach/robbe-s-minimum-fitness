@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { ExerciseVideo, hasVideo, youtubeId } from '@/components/move/ExerciseVideo';
 import FeedLayout from './FeedLayout';
 import { defaultDose, formatEmom, formatSetsReps, parseEmom, parseSetsReps } from '@/lib/feed';
+import { OVERLOAD_OPTIONS, overloadText, toggleOverload, type OverloadBy } from '@/lib/overload';
 import { focusLabel, roleLabel, type Quality, type Region, type Role, type Unit } from '@/lib/session';
 
 type LibraryExercise = {
@@ -23,6 +24,9 @@ type LibraryExercise = {
   superset_ok: boolean;
   regression_id: string | null;
   progression_id: string | null;
+  machine_id: string | null;
+  overload_by: OverloadBy[];
+  overload_note: string | null;
   category: string | null;
   source_file: string | null;
   stream_uid: string | null;
@@ -69,6 +73,12 @@ interface Draft {
   superset_ok: boolean;
   regression_id: string;
   progression_id: string;
+  overload_by: OverloadBy[];
+  overload_note: string;
+  /** Machine version: open or not, an existing card, or the name of a new one. */
+  machineOpen: boolean;
+  machine_id: string;
+  machine_name: string;
   needs_review: boolean;
   review_note: string | null;
   category: string | null;
@@ -91,6 +101,11 @@ const emptyDraft = (): Draft => ({
   superset_ok: false,
   regression_id: '',
   progression_id: '',
+  overload_by: [],
+  overload_note: '',
+  machineOpen: false,
+  machine_id: '',
+  machine_name: '',
   needs_review: false,
   review_note: null,
   category: null,
@@ -114,6 +129,11 @@ const fromRow = (r: LibraryExercise): Draft => ({
   superset_ok: r.superset_ok,
   regression_id: r.regression_id ?? '',
   progression_id: r.progression_id ?? '',
+  overload_by: r.overload_by ?? [],
+  overload_note: r.overload_note ?? '',
+  machineOpen: !!r.machine_id,
+  machine_id: r.machine_id ?? '',
+  machine_name: '',
   needs_review: r.needs_review,
   review_note: r.review_note,
   category: r.category,
@@ -172,6 +192,26 @@ const FeedLibrary = () => {
       if (!dose) throw new Error('Write the dose as sets × reps, e.g. 3 × 6–8.');
       if (Number.isNaN(emom) || (emom != null && (emom < 30 || emom > 600))) throw new Error('EMOM: write it as 2:30 or leave it empty.');
       if (draft.video_url && !youtubeId(draft.video_url)) throw new Error('Paste a YouTube link, or leave the video empty for now.');
+      // A machine that isn't in the library yet gets its own card, with the same tags and dose.
+      let machineId = draft.machineOpen ? draft.machine_id || null : null;
+      const machineName = draft.machine_name.trim();
+      if (draft.machineOpen && !machineId && machineName) {
+        const same = library.find((x) => x.name.toLowerCase() === machineName.toLowerCase());
+        if (same?.id === draft.id && same) throw new Error('Give the machine version its own name.');
+        if (same) machineId = same.id;
+        else {
+          const { data: made, error: machineError } = await supabase.from('exercise_library').insert({
+            name: machineName, role: draft.role, quality: draft.quality, region: draft.region, pattern: draft.pattern, unit: draft.unit,
+            default_sets: dose.sets, default_reps: dose.reps, equipment: 'machine', overload_by: ['weight'],
+            needs_review: true, review_note: `Machine version of ${draft.name.trim()}. Add a video and cues.`.slice(0, 300),
+          }).select('id').single();
+          if (machineError) throw machineError;
+          machineId = made.id;
+          // If saving the exercise fails after this, trying again uses the same card.
+          setDraft((d) => ({ ...d, machine_id: made.id, machine_name: '' }));
+          queryClient.invalidateQueries({ queryKey: ['exercise_library'] });
+        }
+      }
       const row = {
         name: draft.name.trim(),
         video_url: draft.video_url.trim() || null,
@@ -187,6 +227,9 @@ const FeedLibrary = () => {
         superset_ok: draft.superset_ok,
         regression_id: draft.regression_id || null,
         progression_id: draft.progression_id || null,
+        overload_by: draft.overload_by,
+        overload_note: draft.overload_note.trim() || null,
+        machine_id: machineId,
         // Saving a card is Robbe's review: it leaves the "to review" list.
         needs_review: false,
       };
@@ -306,6 +349,49 @@ const FeedLibrary = () => {
             </label>
           </div>
 
+          <div className="space-y-2">
+            <p className="text-[13px] font-medium">Progressive overload <span className="font-normal text-muted-foreground">· what to add first, in the order you tap (max 3)</span></p>
+            <div className="flex flex-wrap gap-1.5">
+              {OVERLOAD_OPTIONS.map((o) => {
+                const at = draft.overload_by.indexOf(o.value);
+                return (
+                  <button key={o.value} type="button" aria-pressed={at >= 0} onClick={() => update({ overload_by: toggleOverload(draft.overload_by, o.value) })} className={pill(at >= 0)}>
+                    {at >= 0 && draft.overload_by.length > 1 ? `${at + 1}. ` : ''}{o.label}
+                  </button>
+                );
+              })}
+            </div>
+            <input
+              aria-label="Progressive overload remark"
+              value={draft.overload_note}
+              maxLength={160}
+              onChange={(e) => update({ overload_note: e.target.value })}
+              placeholder="Your remark, e.g. Reach 3 × 10 first, then add 2.5 kg."
+              className={inputClass}
+            />
+            <p className="text-[12px] text-muted-foreground">Members see this from week 2, not in the deload week.</p>
+          </div>
+
+          <div className="space-y-3">
+            <button type="button" aria-expanded={draft.machineOpen} onClick={() => update({ machineOpen: !draft.machineOpen })} className={pill(draft.machineOpen)}>
+              Machine version
+            </button>
+            {draft.machineOpen && (
+              <div className="grid sm:grid-cols-2 gap-4">
+                <label className="text-[13px] font-medium space-y-1.5 block">From the library
+                  <select value={draft.machine_id} onChange={(e) => update({ machine_id: e.target.value, machine_name: '' })} className={inputClass}>
+                    <option value="">—</option>
+                    {others.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                  </select>
+                </label>
+                <label className="text-[13px] font-medium space-y-1.5 block">Or a new machine
+                  <input value={draft.machine_name} maxLength={120} disabled={!!draft.machine_id} onChange={(e) => update({ machine_name: e.target.value })} placeholder="e.g. Hack squat" className={`${inputClass} disabled:opacity-40`} />
+                </label>
+                <p className="sm:col-span-2 -mt-1 text-[12px] text-muted-foreground">Members get a "Machine version" button in their session. A new machine gets its own card under To review, for the video and cues. Tap the button again to remove it.</p>
+              </div>
+            )}
+          </div>
+
           {draft.quality !== 'strength' && (
             <label className="flex items-center gap-2.5 text-sm">
               <input type="checkbox" checked={draft.superset_ok} onChange={(e) => update({ superset_ok: e.target.checked })} className="h-5 w-5 accent-[hsl(var(--accent))]" />
@@ -343,6 +429,10 @@ const FeedLibrary = () => {
                   {draft.regression_id && draft.progression_id && ' · '}
                   {draft.progression_id && <>too easy? {library.find((x) => x.id === draft.progression_id)?.name}</>}
                 </p>
+              )}
+              {overloadText(draft) && <p className="pt-1 text-[13px]"><span className="text-muted-foreground">Progress:</span> {overloadText(draft)}</p>}
+              {draft.machineOpen && (draft.machine_id || draft.machine_name.trim()) && (
+                <p className="pt-1 text-[12px] text-muted-foreground">Machine version: {library.find((x) => x.id === draft.machine_id)?.name ?? draft.machine_name}</p>
               )}
             </div>
           </div>

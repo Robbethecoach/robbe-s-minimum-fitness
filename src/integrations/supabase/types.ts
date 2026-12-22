@@ -394,8 +394,11 @@ export type Database = {
           equipment: string | null
           id: string
           keep_audio: boolean
+          machine_id: string | null
           name: string
           needs_review: boolean
+          overload_by: string[]
+          overload_note: string | null
           pattern: string | null
           progression_id: string | null
           quality: string
@@ -423,8 +426,11 @@ export type Database = {
           equipment?: string | null
           id?: string
           keep_audio?: boolean
+          machine_id?: string | null
           name: string
           needs_review?: boolean
+          overload_by?: string[]
+          overload_note?: string | null
           pattern?: string | null
           progression_id?: string | null
           quality?: string
@@ -451,8 +457,11 @@ export type Database = {
           equipment?: string | null
           id?: string
           keep_audio?: boolean
+          machine_id?: string | null
           name?: string
           needs_review?: boolean
+          overload_by?: string[]
+          overload_note?: string | null
           pattern?: string | null
           progression_id?: string | null
           quality?: string
@@ -469,6 +478,13 @@ export type Database = {
           video_url?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "exercise_library_machine_id_fkey"
+            columns: ["machine_id"]
+            isOneToOne: false
+            referencedRelation: "exercise_library"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "exercise_library_progression_id_fkey"
             columns: ["progression_id"]
@@ -491,6 +507,7 @@ export type Database = {
           exercise_id: string
           id: string
           is_calibration: boolean
+          library_id: string | null
           logged_at: string
           reps: number | null
           rir: number | null
@@ -504,6 +521,7 @@ export type Database = {
           exercise_id: string
           id?: string
           is_calibration?: boolean
+          library_id?: string | null
           logged_at?: string
           reps?: number | null
           rir?: number | null
@@ -516,6 +534,7 @@ export type Database = {
           exercise_id?: string
           id?: string
           is_calibration?: boolean
+          library_id?: string | null
           logged_at?: string
           reps?: number | null
           rir?: number | null
@@ -536,6 +555,13 @@ export type Database = {
             columns: ["exercise_id"]
             isOneToOne: false
             referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exercise_sets_library_id_fkey"
+            columns: ["library_id"]
+            isOneToOne: false
+            referencedRelation: "exercise_library"
             referencedColumns: ["id"]
           },
         ]
@@ -1964,3 +1990,4 @@ export const Constants = {
     },
   },
 } as const
+

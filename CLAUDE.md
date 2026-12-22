@@ -21,5 +21,7 @@ React 18 + Vite + TypeScript, Tailwind + shadcn/ui, TanStack Query, Supabase. Pa
 - Installable web app (vite-plugin-pwa): Supabase calls are network-only, never cached.
 - Brand: cream #F3EEE6, ink #1D1D1B, green #365142; Bodoni Moda (italic display) + Outfit; minimal UI, no gradients.
 - Finishing a session goes through `public.complete_session()` (session and sets in one transaction). Exercises with logged sets can't be deleted from a block.
+- Per exercise: `overload_by` / `overload_note` = what to add next (`src/lib/overload.ts`, shown from week 2, not in the deload); `machine_id` = the machine version members can switch to. `exercise_sets.library_id` = the card really done: read weight history by it, never through `exercises`.
+- Runs can be filled in from a watch file (GPX, TCX, FIT, Garmin zip): `src/lib/runFile.ts`, read on the device, never uploaded. No Strava link: its API policy bans AI use, keeping data over 7 days and combining it (checked 22 Dec 2026).
 - The Chain: `chain_links` (menu), `chain_choices`, `chain_logs`; rules in `src/lib/chain.ts`. The old `chain_tasks` / `chain_user_progress` tables are unused.
 - Lists that can pass 1,000 rows are read with `fetchAll` (`src/lib/fetchAll.ts`).

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, Play } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUserProfile } from '@/hooks/useUserProfile';
+import { overloadText } from '@/lib/overload';
 import { useActiveBlock, type ActiveBlock } from '@/hooks/useActiveBlock';
 import { supabase } from '@/integrations/supabase/client';
 import { ExerciseVideoPoster } from '@/components/move/ExerciseVideo';
@@ -125,6 +126,7 @@ const BlockOverview = () => {
                   p={e.p}
                   codes={[...e.codes]}
                   names={block?.names ?? {}}
+                  machine={e.row.library!.machine_id ? block?.machines[e.row.library!.machine_id]?.name ?? null : null}
                   watched={watched.includes(e.row.library!.id)}
                   onToggle={(on) => toggleWatched.mutate({ libraryId: e.row.library!.id, on })}
                 />
@@ -142,10 +144,11 @@ const BlockOverview = () => {
   );
 };
 
-const OverviewCard = ({ row, p, codes, names, watched, onToggle }: { row: Row; p: Placement; codes: string[]; names: Record<string, string>; watched: boolean; onToggle: (on: boolean) => void }) => {
+const OverviewCard = ({ row, p, codes, names, machine, watched, onToggle }: { row: Row; p: Placement; codes: string[]; names: Record<string, string>; machine: string | null; watched: boolean; onToggle: (on: boolean) => void }) => {
   const lib = row.library!;
   const easier = lib.regression_id ? names[lib.regression_id] : null;
   const harder = lib.progression_id ? names[lib.progression_id] : null;
+  const overload = overloadText(lib);
 
   return (
     <article className="overflow-hidden rounded-2xl border border-border bg-card">
@@ -160,6 +163,8 @@ const OverviewCard = ({ row, p, codes, names, watched, onToggle }: { row: Row; p
             {lib.cues.map((c, i) => <li key={i}>· {c}</li>)}
           </ul>
         )}
+        {overload && <p className="text-[13px]"><span className="text-muted-foreground">How to progress:</span> {overload}</p>}
+        {machine && <p className="text-[13px]"><span className="text-muted-foreground">Machine version:</span> {machine}</p>}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2 text-[13px]">
           <span className="text-muted-foreground">
             {(easier || harder) && 'Week 1: '}

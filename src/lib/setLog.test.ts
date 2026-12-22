@@ -19,4 +19,10 @@ describe('setRows', () => {
       { exercise_id: 'b', set_number: 1, weight_kg: null, reps: null, rir: null },
     ]);
   });
+  it('says which card was done when the machine version was used', () => {
+    expect(setRows({ a: [s('120', '10', '2')], b: [s('20', '8', '2')] }, { a: 'machine' })).toEqual([
+      { exercise_id: 'a', set_number: 1, weight_kg: 120, reps: 10, rir: 2, library_id: 'machine' },
+      { exercise_id: 'b', set_number: 1, weight_kg: 20, reps: 8, rir: 2 },
+    ]);
+  });
 });

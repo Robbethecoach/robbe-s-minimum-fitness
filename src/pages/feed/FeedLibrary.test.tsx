@@ -43,4 +43,18 @@ describe('Feed · exercise library', () => {
     expect(screen.getByText('Split squat')).toBeInTheDocument();
     expect(screen.getByText(/Lower body strength · accessory/)).toBeInTheDocument();
   });
+
+  it('shows the progressive overload line and the machine version in the preview', () => {
+    renderPage();
+    const [reps, weight] = [screen.getByRole('button', { name: /^(\d\. )?Reps$/, pressed: false }), screen.getByRole('button', { name: 'Weight' })];
+    fireEvent.click(reps);
+    fireEvent.click(weight);
+    fireEvent.change(screen.getByLabelText('Progressive overload remark'), { target: { value: 'Reach 3 × 10 first.' } });
+    expect(screen.getByText('More reps, then more weight. Reach 3 × 10 first.')).toBeInTheDocument();
+
+    expect(screen.queryByLabelText('Or a new machine')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Machine version' }));
+    fireEvent.change(screen.getByLabelText('Or a new machine'), { target: { value: 'Hack squat' } });
+    expect(screen.getByText('Machine version: Hack squat')).toBeInTheDocument();
+  });
 });

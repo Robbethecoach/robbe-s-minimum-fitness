@@ -20,11 +20,14 @@ export const setProblem = (s: SetValues): string | null => {
   return null;
 };
 
-/** Rows for complete_session(): filled sets, and ticked sets without numbers. Empty sets are left out. */
-export const setRows = (inputs: Record<string, SetValues[]>) =>
+/**
+ * Rows for complete_session(): filled sets, and ticked sets without numbers. Empty sets are left out.
+ * `libraryIds` says which card was really done per exercise (the machine version keeps its own weights).
+ */
+export const setRows = (inputs: Record<string, SetValues[]>, libraryIds: Record<string, string> = {}) =>
   Object.entries(inputs).flatMap(([exercise_id, sets]) =>
     sets
       .map((s, n) => ({ row: { exercise_id, set_number: n + 1, weight_kg: toNumber(s.weight), reps: toNumber(s.reps), rir: toNumber(s.rir) }, done: !!s.done }))
       .filter(({ row, done }) => done || row.weight_kg !== null || row.reps !== null || row.rir !== null)
-      .map(({ row }) => row),
+      .map(({ row }) => (libraryIds[exercise_id] ? { ...row, library_id: libraryIds[exercise_id] } : row)),
   );
