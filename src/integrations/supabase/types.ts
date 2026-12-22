@@ -48,6 +48,7 @@ export type Database = {
           device: string | null
           id: number
           path: string
+          ref: string | null
           referrer: string | null
           standalone: boolean
           user_id: string | null
@@ -58,6 +59,7 @@ export type Database = {
           device?: string | null
           id?: never
           path: string
+          ref?: string | null
           referrer?: string | null
           standalone?: boolean
           user_id?: string | null
@@ -67,11 +69,100 @@ export type Database = {
           device?: string | null
           id?: never
           path?: string
+          ref?: string | null
           referrer?: string | null
           standalone?: boolean
           user_id?: string | null
         }
         Relationships: []
+      }
+      chain_choices: {
+        Row: {
+          link_key: string
+          starts_on: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          link_key: string
+          starts_on?: string
+          user_id: string
+        }
+        Update: {
+          link_key?: string
+          starts_on?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chain_choices_link_key_fkey"
+            columns: ["link_key"]
+            isOneToOne: false
+            referencedRelation: "chain_links"
+            referencedColumns: ["key"]
+          },
+        ]
+      }
+      chain_links: {
+        Row: {
+          active: boolean
+          done_when: string
+          due: string
+          key: string
+          pillar: string
+          sort_order: number
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          done_when: string
+          due?: string
+          key: string
+          pillar: string
+          sort_order?: number
+          title: string
+        }
+        Update: {
+          active?: boolean
+          done_when?: string
+          due?: string
+          key?: string
+          pillar?: string
+          sort_order?: number
+          title?: string
+        }
+        Relationships: []
+      }
+      chain_logs: {
+        Row: {
+          created_at: string
+          day_date: string
+          link_key: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          day_date: string
+          link_key: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          day_date?: string
+          link_key?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chain_logs_link_key_fkey"
+            columns: ["link_key"]
+            isOneToOne: false
+            referencedRelation: "chain_links"
+            referencedColumns: ["key"]
+          },
+        ]
       }
       chain_tasks: {
         Row: {
@@ -1539,6 +1630,7 @@ export type Database = {
       }
       waitlist: {
         Row: {
+          confirm_sent_at: string | null
           confirmed_at: string | null
           created_at: string
           email: string
@@ -1546,14 +1638,17 @@ export type Database = {
           id: string
           invite_id: string | null
           invited_at: string | null
+          mail_attempts: number
           marketing_ok: boolean
           ref: string | null
           source: string | null
           token: string
           unsubscribed_at: string | null
+          welcome_sent_at: string | null
         }
         ComputedFields: never
         Insert: {
+          confirm_sent_at?: string | null
           confirmed_at?: string | null
           created_at?: string
           email: string
@@ -1561,13 +1656,16 @@ export type Database = {
           id?: string
           invite_id?: string | null
           invited_at?: string | null
+          mail_attempts?: number
           marketing_ok?: boolean
           ref?: string | null
           source?: string | null
           token?: string
           unsubscribed_at?: string | null
+          welcome_sent_at?: string | null
         }
         Update: {
+          confirm_sent_at?: string | null
           confirmed_at?: string | null
           created_at?: string
           email?: string
@@ -1575,11 +1673,13 @@ export type Database = {
           id?: string
           invite_id?: string | null
           invited_at?: string | null
+          mail_attempts?: number
           marketing_ok?: boolean
           ref?: string | null
           source?: string | null
           token?: string
           unsubscribed_at?: string | null
+          welcome_sent_at?: string | null
         }
         Relationships: [
           {
@@ -1705,6 +1805,15 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      complete_session: {
+        Args: {
+          _day_date: string
+          _sets: Json
+          _week_number: number
+          _workout_block_id: string
+        }
+        Returns: string
       }
       decide_suggestion: {
         Args: { _decision: string; _suggestion_id: string }

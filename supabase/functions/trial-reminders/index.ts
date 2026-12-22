@@ -23,14 +23,15 @@ Deno.serve(async (req) => {
   const ids = (members ?? []).map((m) => m.user_id);
   if (!ids.length) return json({ sent: 0 });
 
-  const [{ data: profiles }, { data: sessions }, { data: logged }, { data: spots }] = await Promise.all([
+  const [{ data: profiles }, { data: sessions }, { data: runs }, { data: logged }, { data: spots }] = await Promise.all([
     db.from('user_profiles').select('user_id, onboarding_completed').in('user_id', ids),
     db.from('user_workout_completions').select('user_id').in('user_id', ids),
+    db.from('run_logs').select('user_id').in('user_id', ids),
     db.from('lifecycle_messages').select('user_id, key').in('user_id', ids),
     db.rpc('founding_spots_left'),
   ]);
   const onboarded = new Set((profiles ?? []).filter((p) => p.onboarding_completed).map((p) => p.user_id));
-  const trained = new Set((sessions ?? []).map((s) => s.user_id));
+  const trained = new Set([...(sessions ?? []), ...(runs ?? [])].map((s) => s.user_id));
   const sentBefore = new Set((logged ?? []).map((l) => `${l.user_id}:${l.key}`));
   const foundingOpen = (spots ?? 0) > 0;
 

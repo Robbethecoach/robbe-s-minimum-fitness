@@ -35,6 +35,21 @@ describe('Start (waitlist)', () => {
     expect(callFunction).toHaveBeenCalledWith('waitlist', expect.objectContaining({ email: 'a@b.be', goal: 'running', marketing: true, ref: 'sarah' }));
   });
 
+  it('says so when the confirmation email is delayed', async () => {
+    callFunction.mockResolvedValue({ ok: true, delayed: true });
+    renderAt();
+    fireEvent.click(screen.getByRole('button', { name: 'Get stronger' }));
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@b.be' } });
+    fireEvent.click(screen.getByRole('button', { name: /join the waitlist/i }));
+    await waitFor(() => expect(screen.getByText(/can take up to a day/)).toBeInTheDocument());
+  });
+
+  it('does not say "on the list" to someone who left', async () => {
+    callFunction.mockResolvedValue({ ok: true, left: true });
+    renderAt('/start?confirm=abc');
+    await waitFor(() => expect(screen.getByText("You've left the waitlist")).toBeInTheDocument());
+  });
+
   it('confirms the spot from the email link', async () => {
     renderAt('/start?confirm=abc');
     await waitFor(() => expect(screen.getByText("You're on the list")).toBeInTheDocument());

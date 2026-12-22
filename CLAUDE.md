@@ -20,3 +20,6 @@ React 18 + Vite + TypeScript, Tailwind + shadcn/ui, TanStack Query, Supabase. Pa
 - Supabase project: `tmthanzdkvqutkajsyji` (rtc-minimum-fitness, Robbe's own org). After a schema change, regenerate `src/integrations/supabase/types.ts`.
 - Installable web app (vite-plugin-pwa): Supabase calls are network-only, never cached.
 - Brand: cream #F3EEE6, ink #1D1D1B, green #365142; Bodoni Moda (italic display) + Outfit; minimal UI, no gradients.
+- Finishing a session goes through `public.complete_session()` (session and sets in one transaction). Exercises with logged sets can't be deleted from a block.
+- The Chain: `chain_links` (menu), `chain_choices`, `chain_logs`; rules in `src/lib/chain.ts`. The old `chain_tasks` / `chain_user_progress` tables are unused.
+- Lists that can pass 1,000 rows are read with `fetchAll` (`src/lib/fetchAll.ts`).

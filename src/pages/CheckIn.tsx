@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { format, subWeeks } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useWeekPlan } from '@/hooks/useWeekPlan';
+import { useRunningPlan } from '@/hooks/useRunningPlan';
 
 interface CheckinRow {
   id: string;
@@ -35,6 +36,7 @@ const avg = (xs: (number | null)[]) => {
 const CheckIn = () => {
   const queryClient = useQueryClient();
   const { user, week, weekStart, isCompleted } = useWeekPlan();
+  const running = useRunningPlan();
   const [scores, setScores] = useState<Record<ScaleKey, number>>({ sleep: 6, energy: 6, stress: 5, food: 6 });
   const [pain, setPain] = useState<boolean | null>(null);
   const [painDetail, setPainDetail] = useState('');
@@ -62,7 +64,7 @@ const CheckIn = () => {
 
   const doneThisWeek = history.find((h) => new Date(h.created_at) >= weekStart);
   const planned = week.filter((w) => w.session).length;
-  const done = week.filter((w) => w.session && isCompleted(w.view, w.date)).length;
+  const done = week.filter((w) => w.session && (w.session === 'RUN' ? !!running.loggedOn(w.date) : isCompleted(w.view, w.date))).length;
 
   const num = (v: string, min: number, max: number) => {
     const n = Number(v.replace(',', '.'));
@@ -92,9 +94,10 @@ const CheckIn = () => {
     });
     if (!insertError && pain) {
       // Escalation is a hard rule: pain goes to a professional, never to a training tweak.
-      await supabase.from('escalation_flags').insert({
+      const { error: flagError } = await supabase.from('escalation_flags').insert({
         user_id: user.id, category: 'pain', source: 'checkin', refer_to: 'physio', detail: painDetail.trim().slice(0, 500) || null,
       });
+      if (flagError) console.error('pain flag not saved', flagError); // the check-in itself holds the pain answer
     }
     setSaving(false);
     if (insertError) return setError('Could not save. Try again.');

@@ -8,7 +8,7 @@ import { useAuth } from '@/contexts/AuthContext';
  * Robbe's Feed pages are not counted, and a reload of the same page within 30 s counts once.
  */
 const VisitTracker = () => {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { user, loading } = useAuth();
   const last = useRef<{ path: string; at: number } | null>(null);
 
@@ -25,16 +25,20 @@ const VisitTracker = () => {
     } catch {
       referrer = null;
     }
+    const params = new URLSearchParams(search);
+    const tag = (params.get('ref') ?? params.get('utm_source'))?.trim().slice(0, 60) || null;
     supabase
       .from('app_visits')
       .insert({
         user_id: user?.id ?? null,
         path: pathname.slice(0, 200),
         referrer,
+        ref: tag,
         device: window.matchMedia('(max-width: 767px)').matches ? 'mobile' : 'desktop',
         standalone: window.matchMedia('(display-mode: standalone)').matches,
       })
       .then(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the tag belongs to the page view, it isn't a new one
   }, [pathname, user?.id, loading]);
 
   return null;

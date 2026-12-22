@@ -11,11 +11,13 @@ Deno.serve(async (req) => {
     const period = body?.period === '6m' ? '6m' : '4w';
 
     const db = admin();
-    const { data: spotsLeft } = await db.rpc('founding_spots_left');
+    const { data: spotsLeft, error: spotsError } = await db.rpc('founding_spots_left');
+    if (spotsError) throw spotsError; // never charge the wrong price
     const founding = (spotsLeft ?? 0) > 0;
     const plan: PlanKey = founding ? (period === '6m' ? 'founding-6m' : 'founding-4w') : period === '6m' ? 'regular-6m' : 'regular-4w';
     const price = PLANS[plan].priceId;
-    const { data: m } = await db.from('memberships').select('*').eq('user_id', user.id).maybeSingle();
+    const { data: m, error: memberError } = await db.from('memberships').select('*').eq('user_id', user.id).maybeSingle();
+    if (memberError) throw memberError;
     if (m && ['active', 'past_due'].includes(m.status) && m.stripe_subscription_id) {
       return json({ error: 'You already have a subscription. Use "Manage billing".' }, 400);
     }
@@ -24,7 +26,8 @@ Deno.serve(async (req) => {
     if (!customer) {
       const c = await stripe('customers', { email: user.email, metadata: { user_id: user.id, app: 'minimum-fitness' } });
       customer = c.id;
-      await db.from('memberships').upsert({ user_id: user.id, stripe_customer_id: customer, status: m?.status ?? 'canceled', updated_at: new Date().toISOString() });
+      const { error: saveError } = await db.from('memberships').upsert({ user_id: user.id, stripe_customer_id: customer, status: m?.status ?? 'canceled', updated_at: new Date().toISOString() });
+      if (saveError) throw saveError; // no payment page for a customer we can't match to the member
     }
 
     // Keep remaining free days: Stripe needs a trial end at least 48 h ahead.

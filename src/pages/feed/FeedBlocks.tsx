@@ -164,6 +164,8 @@ const FeedBlocks = () => {
   const removeExercise = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from('exercises').delete().eq('id', id);
+      // Sets members logged are never deleted: the database refuses.
+      if (error?.code === '23503') throw new Error('Members already logged sets on this exercise, so it stays in this block. Leave it out of the next one.');
       if (error) throw error;
     },
     onSuccess: invalidate,

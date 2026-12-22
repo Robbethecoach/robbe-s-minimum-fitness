@@ -24,15 +24,22 @@ const syncSubscription = async (sub: any, fallbackUserId?: string) => {
   const db = admin();
   const status = mapStatus(sub.status);
   if (!status) return;
-  let userId = sub.metadata?.user_id ?? fallbackUserId;
-  if (!userId) {
-    const { data } = await db.from('memberships').select('user_id').eq('stripe_customer_id', sub.customer).maybeSingle();
-    userId = data?.user_id;
-  }
-  if (!userId) return console.warn('No member for customer', sub.customer);
-  const periodEnd = sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end;
+  const { data: known, error: knownError } = await db.from('memberships').select('user_id').eq('stripe_customer_id', sub.customer).maybeSingle();
+  if (knownError) throw knownError;
   const plan = planForPriceId(sub.items?.data?.[0]?.price?.id);
-  await db.from('memberships').upsert({
+  // The Stripe account is shared with HONE: leave subscriptions that aren't Minimum Fitness alone.
+  if (!plan && !known) return;
+  const userId = known?.user_id ?? sub.metadata?.user_id ?? fallbackUserId;
+  if (!userId) return console.warn('No member for customer', sub.customer);
+
+  const { data: current, error: currentError } = await db.from('memberships').select('status, stripe_subscription_id').eq('user_id', userId).maybeSingle();
+  if (currentError) throw currentError;
+  // A late "ended" event of an old subscription must not close the one that runs now.
+  if (status === 'canceled' && current?.stripe_subscription_id && current.stripe_subscription_id !== sub.id && ['active', 'past_due'].includes(current.status)) return;
+
+  const periodEnd = sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end;
+  // Errors are thrown on purpose: Stripe then gets a 500 and sends the event again.
+  const { error } = await db.from('memberships').upsert({
     user_id: userId,
     status,
     stripe_customer_id: sub.customer,
@@ -42,6 +49,8 @@ const syncSubscription = async (sub: any, fallbackUserId?: string) => {
     ...(plan ? { plan } : {}),
     updated_at: new Date().toISOString(),
   });
+  if (error?.code === '23503') return console.warn('Account no longer exists for customer', sub.customer);
+  if (error) throw error;
 };
 
 /** A referred member paid for real: give the inviter their credit, once. */
@@ -49,7 +58,8 @@ const syncSubscription = async (sub: any, fallbackUserId?: string) => {
 const rewardReferrer = async (invoice: any) => {
   if (!invoice.amount_paid || invoice.amount_paid <= 0) return;
   const db = admin();
-  const { data: payer } = await db.from('memberships').select('user_id, referred_by').eq('stripe_customer_id', invoice.customer).maybeSingle();
+  const { data: payer, error: payerError } = await db.from('memberships').select('user_id, referred_by').eq('stripe_customer_id', invoice.customer).maybeSingle();
+  if (payerError) throw payerError;
   if (!payer?.referred_by) return;
 
   // Half a month of the inviter's own plan.
@@ -57,9 +67,10 @@ const rewardReferrer = async (invoice: any) => {
   const credit = referralCreditCents(inviterPlan?.plan);
 
   // Claim the reward first so a retried webhook can't credit twice.
-  const { data: reward } = await db.from('referral_rewards')
+  const { data: reward, error: rewardError } = await db.from('referral_rewards')
     .update({ status: 'credited', credited_at: new Date().toISOString(), amount_cents: credit })
     .eq('referred_id', payer.user_id).eq('status', 'joined').select().maybeSingle();
+  if (rewardError) throw rewardError;
   if (!reward) return;
 
   try {

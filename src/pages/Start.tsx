@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { callFunction } from '@/lib/functions';
 
-/** Founding launch date and offer, shown on the waitlist page. */
-export const LAUNCH_LABEL = 'Monday 4 January';
+/** When the beta opens. The exact date follows by email; keep in step with OPENS in functions/waitlist. */
+export const OPENS_LABEL = 'in January';
 
 const GOALS = [
   { key: 'strength', label: 'Get stronger' },
@@ -18,9 +18,17 @@ const POINTS = [
   { title: 'Strength, mobility and conditioning', body: 'Pick what matters most to you, 3 to 6 days a week. A running goal gets zones from your own test.' },
 ];
 
+const referrerHost = () => {
+  try {
+    return document.referrer ? new URL(document.referrer).hostname : null;
+  } catch {
+    return null;
+  }
+};
+
 type Status = 'idle' | 'sending' | 'sent' | 'confirmed' | 'left' | 'error';
 
-/** /start — the waitlist page for the founding launch. Public, one screen, no menu. */
+/** /start — the waitlist page for the beta. Public, one screen, no menu. */
 const Start = () => {
   const [params] = useSearchParams();
   const [email, setEmail] = useState('');
@@ -29,6 +37,7 @@ const Start = () => {
   const [website, setWebsite] = useState(''); // honeypot, hidden from people
   const [status, setStatus] = useState<Status>('idle');
   const [error, setError] = useState('');
+  const [delayed, setDelayed] = useState(false);
 
   // Links from the emails: confirm the spot, or leave the list.
   useEffect(() => {
@@ -37,8 +46,8 @@ const Start = () => {
     const token = confirm ?? unsubscribe;
     if (!token) return;
     setStatus('sending');
-    callFunction('waitlist', { action: confirm ? 'confirm' : 'unsubscribe', token })
-      .then(() => setStatus(confirm ? 'confirmed' : 'left'))
+    callFunction<{ left?: boolean }>('waitlist', { action: confirm ? 'confirm' : 'unsubscribe', token })
+      .then((r) => setStatus(confirm && !r?.left ? 'confirmed' : 'left'))
       .catch((e: Error) => {
         setError(e.message);
         setStatus('error');
@@ -51,14 +60,15 @@ const Start = () => {
     if (!goal) return setError('Pick what you want most.');
     setStatus('sending');
     try {
-      await callFunction('waitlist', {
+      const res = await callFunction<{ delayed?: boolean }>('waitlist', {
         email,
         goal,
         marketing,
         website,
         ref: params.get('ref'),
-        source: params.get('utm_source') ?? (document.referrer ? new URL(document.referrer).hostname : null),
+        source: params.get('utm_source') ?? referrerHost(),
       });
+      setDelayed(!!res?.delayed);
       setStatus('sent');
     } catch (err) {
       setError((err as Error).message);
@@ -82,9 +92,9 @@ const Start = () => {
         </Link>
       </header>
 
-      <main className="mx-auto grid max-w-5xl gap-14 px-6 pb-20 pt-6 md:grid-cols-[1.1fr_1fr] md:gap-16 md:pt-14">
+      <main className="mx-auto grid max-w-5xl gap-10 px-6 pb-20 pt-6 md:grid-cols-[1.1fr_1fr] md:grid-rows-[auto_1fr] md:gap-x-16 md:gap-y-10 md:pt-14">
         <section>
-          <p className="text-[12px] tracking-[0.12em] uppercase text-muted-foreground">Minimum Fitness</p>
+          <p className="text-[12px] tracking-[0.12em] uppercase text-muted-foreground">Minimum Fitness · Beta</p>
           <h1 className="mt-4 font-serif italic text-4xl leading-[1.1] md:text-6xl">
             Train 3 to 6 days a week on a plan that adjusts to you.
           </h1>
@@ -92,7 +102,11 @@ const Start = () => {
             My coaching method as an app: strength, mobility and conditioning in 4-week blocks, with loads from your own
             numbers. Without the coaching price.
           </p>
-          <ul className="mt-10 space-y-6">
+        </section>
+
+        {/* On a phone the form comes before the details. */}
+        <section className="order-3 md:order-none md:col-start-1 md:row-start-2">
+          <ul className="space-y-6">
             {POINTS.map((p) => (
               <li key={p.title} className="border-l border-accent pl-4">
                 <p className="font-medium text-[15px]">{p.title}</p>
@@ -103,13 +117,13 @@ const Start = () => {
           <p className="mt-10 text-[13px] text-muted-foreground">Robbe, coach in Gent for seven years.</p>
         </section>
 
-        <section className="md:pt-4">
+        <section className="order-2 md:order-none md:col-start-2 md:row-span-2 md:row-start-1 md:pt-4">
           <div className="rounded-2xl border border-border bg-card p-6 md:p-8">
             <p className="text-[12px] tracking-[0.12em] uppercase text-accent">50 founding spots</p>
             <p className="mt-2 font-serif italic text-3xl">€49 every 4 weeks</p>
             <p className="mt-3 text-[14px] leading-relaxed text-muted-foreground">
-              Opens {LAUNCH_LABEL}. The waitlist gets 48 hours first. Start with 14 free days, no card needed. Founding
-              members keep their price as long as they stay; after 50 it's €75.
+              The beta opens {OPENS_LABEL}, and the waitlist gets in 48 hours early. Start with 14 free days, no card needed.
+              Founding members keep their price as long as they stay; after 50 it's €75.
             </p>
 
             <div className="mt-6 border-t border-border pt-6">
@@ -117,14 +131,16 @@ const Start = () => {
                 <div role="status">
                   <p className="font-serif italic text-2xl">Check your inbox</p>
                   <p className="mt-2 text-[14px] leading-relaxed text-muted-foreground">
-                    Click the link in the email to confirm your spot. No email after a few minutes? Look in your spam folder.
+                    {delayed
+                      ? "Your sign-up is saved. It's busy right now, so the confirmation email can take up to a day. Click the link in it to confirm your spot."
+                      : 'Click the link in the email to confirm your spot. No email after a few minutes? Look in your spam folder.'}
                   </p>
                 </div>
               ) : status === 'confirmed' ? (
                 <div role="status">
                   <p className="font-serif italic text-2xl">You're on the list</p>
                   <p className="mt-2 text-[14px] leading-relaxed text-muted-foreground">
-                    Your invite comes on {LAUNCH_LABEL}, 48 hours before anyone else.
+                    The beta opens {OPENS_LABEL}. You get your personal invite by email, 48 hours before anyone else.
                   </p>
                 </div>
               ) : status === 'left' ? (
@@ -153,7 +169,7 @@ const Start = () => {
                   />
                   <label className="flex items-start gap-3 text-[13px] leading-relaxed text-muted-foreground">
                     <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[hsl(var(--accent))]" />
-                    <span>Also send me a few short emails on the method before launch (optional).</span>
+                    <span>Also send me a few short emails on the method before the beta opens (optional).</span>
                   </label>
                   {error && <p className="text-sm text-destructive">{error}</p>}
                   <button type="submit" disabled={status === 'sending'}

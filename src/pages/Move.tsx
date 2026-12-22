@@ -1,3 +1,4 @@
+import { setProblem, setRows } from '@/lib/setLog';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -242,7 +243,6 @@ interface WorkoutDetailProps {
 
 type SetInput = { weight: string; reps: string; rir: string };
 
-const toNumber = (v: string) => (v.trim() === '' ? null : Number(v.replace(',', '.')));
 
 const WorkoutDetail = ({ view, day, date, completed, onBack, userId, weekNumber, deloadWeek, profile, queryClient }: WorkoutDetailProps) => {
   const [inputs, setInputs] = useState<Record<string, SetInput[]>>({});
@@ -322,45 +322,23 @@ const WorkoutDetail = ({ view, day, date, completed, onBack, userId, weekNumber,
 
   const completeMutation = useMutation({
     mutationFn: async () => {
-      const { data: completion, error } = await supabase
-        .from('user_workout_completions')
-        .insert({ user_id: userId, workout_block_id: view.blocks[0].id, week_number: weekNumber, day_date: date })
-        .select('id')
-        .single();
+      const { error } = await supabase.rpc('complete_session', {
+        _workout_block_id: view.blocks[0].id, _week_number: weekNumber, _day_date: date, _sets: setRows(inputs),
+      });
       if (error) throw error;
-
-      const rows = Object.entries(inputs).flatMap(([exercise_id, sets]) =>
-        sets
-          .map((s, i) => ({
-            user_id: userId,
-            completion_id: completion.id,
-            exercise_id,
-            set_number: i + 1,
-            weight_kg: toNumber(s.weight),
-            reps: toNumber(s.reps),
-            rir: toNumber(s.rir),
-          }))
-          .filter((r) => r.weight_kg != null || r.reps != null || r.rir != null),
-      );
-      if (rows.length > 0) {
-        const { error: setError } = await supabase.from('exercise_sets').insert(rows);
-        if (setError) throw setError;
-      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['completions'] });
       queryClient.invalidateQueries({ queryKey: ['exercise_sets'] });
     },
-    onError: (e: Error) => setFormError(e.message),
+    onError: () => setFormError('Not saved yet. Your numbers are still here: check your connection and try again.'),
   });
 
   const handleComplete = () => {
     const values = Object.values(inputs).flat();
-    const bad = values.some((s) =>
-      [s.weight, s.reps, s.rir].some((v) => v.trim() !== '' && !(Number(v.replace(',', '.')) >= 0)),
-    );
-    if (bad) {
-      setFormError('Enter numbers only, e.g. 62.5 kg, 8 reps, RIR 2.');
+    const problem = values.map(setProblem).find(Boolean);
+    if (problem) {
+      setFormError(problem);
       return;
     }
     const missingRir = values.some((s) => (s.weight.trim() || s.reps.trim()) && !s.rir.trim());

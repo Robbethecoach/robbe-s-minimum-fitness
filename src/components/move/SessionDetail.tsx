@@ -9,6 +9,7 @@ import { toPlacement } from '@/lib/feed';
 import { composeSession, placementsForSession, type Placement, type SessionItem } from '@/lib/session';
 import { type LoggedSet, current1RM, loadIncrement, loadRange, weekTarget } from '@/lib/strength';
 import type { FocusProfile } from '@/lib/prescription';
+import { type SetValues, setProblem, setRows } from '@/lib/setLog';
 import { ExerciseVideo, hasVideo } from '@/components/move/ExerciseVideo';
 
 interface Props {
@@ -25,8 +26,7 @@ interface Props {
   profile: FocusProfile & { session_minutes?: number; ask_when_longer?: boolean };
 }
 
-type SetInput = { weight: string; reps: string; rir: string; done: boolean };
-const toNumber = (v: string) => (v.trim() === '' ? null : Number(v.replace(',', '.')));
+type SetInput = SetValues & { done: boolean };
 
 /** A session from a published block: automatic order, supersets, EMOM, 60-minute check, set logging. */
 const SessionDetail = ({ block, code, title, day, date, completed, onBack, userId, weekNumber, deloadWeek, profile }: Props) => {
@@ -103,34 +103,25 @@ const SessionDetail = ({ block, code, title, day, date, completed, onBack, userI
 
   const complete = useMutation({
     mutationFn: async () => {
-      const { data: completion, error } = await supabase
-        .from('user_workout_completions')
-        .insert({ user_id: userId, workout_block_id: sessionRowId!, week_number: weekNumber, day_date: date })
-        .select('id')
-        .single();
+      // One call: the session and its sets are saved together, and trying again is safe.
+      const { error } = await supabase.rpc('complete_session', {
+        _workout_block_id: sessionRowId!, _week_number: weekNumber, _day_date: date, _sets: setRows(inputs),
+      });
       if (error) throw error;
-      const rows = Object.entries(inputs).flatMap(([exercise_id, sets]) =>
-        sets
-          .map((s, n) => ({ user_id: userId, completion_id: completion.id, exercise_id, set_number: n + 1, weight_kg: toNumber(s.weight), reps: toNumber(s.reps), rir: toNumber(s.rir) }))
-          .filter((r) => r.weight_kg != null || r.reps != null || r.rir != null),
-      );
-      if (rows.length) {
-        const { error: e2 } = await supabase.from('exercise_sets').insert(rows);
-        if (e2) throw e2;
-      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['completions'] });
       queryClient.invalidateQueries({ queryKey: ['library_sets'] });
     },
-    onError: (e: Error) => setFormError(e.message),
+    onError: () => setFormError('Not saved yet. Your numbers are still here: check your connection and try again.'),
   });
 
   const handleComplete = () => {
     for (const item of composed.items) {
       for (const s of inputs[item.placement.id] ?? []) {
-        if ([s.weight, s.reps, s.rir].some((v) => v.trim() !== '' && !(Number(v.replace(',', '.')) >= 0))) {
-          setFormError('Enter numbers only, e.g. 62.5 kg, 8 reps, RIR 2.');
+        const problem = setProblem(s);
+        if (problem) {
+          setFormError(`${item.placement.name}: ${problem}`);
           return;
         }
         if (isStrength(item) && (s.weight.trim() || s.reps.trim()) && !s.rir.trim()) {

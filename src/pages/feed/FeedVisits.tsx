@@ -2,12 +2,14 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { format, startOfDay, subDays } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAll } from '@/lib/fetchAll';
 import FeedLayout from './FeedLayout';
 
 interface Visit {
   user_id: string | null;
   path: string;
   referrer: string | null;
+  ref: string | null;
   device: string | null;
   standalone: boolean;
   created_at: string;
@@ -23,14 +25,13 @@ const FeedVisits = () => {
   const { data: visits = [], isLoading } = useQuery({
     queryKey: ['app_visits', days],
     queryFn: async () => {
-      const { data, error } = await supabase
+      return fetchAll<Visit>((from, to) => supabase
         .from('app_visits')
-        .select('user_id, path, referrer, device, standalone, created_at')
+        .select('user_id, path, referrer, ref, device, standalone, created_at')
         .gte('created_at', since.toISOString())
         .order('created_at', { ascending: false })
-        .limit(10000);
-      if (error) throw error;
-      return data as Visit[];
+        .order('id')
+        .range(from, to));
     },
   });
 
@@ -47,7 +48,8 @@ const FeedVisits = () => {
         if (v.user_id) d.members.add(v.user_id);
       }
       pages.set(v.path, (pages.get(v.path) ?? 0) + 1);
-      if (v.referrer) refs.set(v.referrer, (refs.get(v.referrer) ?? 0) + 1);
+      const from = v.ref ?? v.referrer;
+      if (from) refs.set(from, (refs.get(from) ?? 0) + 1);
     }
     const top = (m: Map<string, number>) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
     return {
