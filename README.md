@@ -1,4 +1,4 @@
-# Robbe's Minimum Fitness
+# Generalist Fitness
 
 Build a web app called Robbethecoach. It will become a fitness coaching platform for high-performers who want to get their body right without becoming gym obsessives. We'll focus on 'minimum viable workouts'
 

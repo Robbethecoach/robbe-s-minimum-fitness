@@ -40,8 +40,8 @@ export default defineConfig(({ mode }) => ({
       registerType: "autoUpdate",
       includeAssets: ["apple-touch-icon.png", "favicon-48.png"],
       manifest: {
-        name: "Minimum Fitness by robbethecoach",
-        short_name: "Minimum",
+        name: "Generalist Fitness by robbethecoach",
+        short_name: "Generalist",
         description: "A self-adapting training and health plan built on Robbe's method.",
         start_url: "/",
         scope: "/",

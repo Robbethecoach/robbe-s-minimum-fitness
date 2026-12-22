@@ -1,6 +1,6 @@
 # Privacy policy
 
-Minimum Fitness (app.robbethecoach.com) is run by one coach, and this page explains what the app stores about you, why, and what you can ask us to do with it.
+Generalist Fitness (app.robbethecoach.com) is run by one coach, and this page explains what the app stores about you, why, and what you can ask us to do with it.
 
 ## Who we are
 
@@ -37,7 +37,7 @@ Heart rates, test results, body weight and waist, food intake, pain, injury, cyc
 
 - **What we use it for:** setting your training zones and loads, adjusting your plan, and the safety rule below. Nothing else.
 - **Safety rule:** when you report pain, injury, under-eating, cycle problems, pregnancy or another medical flag, the app does not change your training to work around it. It advises you to see a GP, physiotherapist or dietitian.
-- **No medical advice:** Minimum Fitness is a training app, not a medical service. It does not diagnose or treat anything.
+- **No medical advice:** Generalist Fitness is a training app, not a medical service. It does not diagnose or treat anything.
 - **Withdrawing consent:** you can withdraw it at any time by emailing hello@robbethecoach.com or deleting your account. We then delete your health data within 30 days. Without it the app cannot build a personal plan, so your membership ends; payments already made are not refunded for the current period.
 
 Withdrawing consent does not make the processing before that date unlawful.

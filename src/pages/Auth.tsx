@@ -102,7 +102,7 @@ const Auth = () => {
           Forgot password?
         </button>
         <p className="mt-8 text-center text-[13px] leading-relaxed text-muted-foreground">
-          Minimum Fitness is invite only for now.
+          Generalist Fitness is invite only for now.
         </p>
       </div>
     </div>

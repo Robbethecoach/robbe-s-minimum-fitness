@@ -94,7 +94,7 @@ const Start = () => {
 
       <main className="mx-auto grid max-w-5xl gap-10 px-6 pb-20 pt-6 md:grid-cols-[1.1fr_1fr] md:grid-rows-[auto_1fr] md:gap-x-16 md:gap-y-10 md:pt-14">
         <section>
-          <p className="text-[12px] tracking-[0.12em] uppercase text-muted-foreground">Minimum Fitness · Beta</p>
+          <p className="text-[12px] tracking-[0.12em] uppercase text-muted-foreground">Generalist Fitness · Beta</p>
           <h1 className="mt-4 font-serif italic text-4xl leading-[1.1] md:text-6xl">
             Train 3 to 6 days a week on a plan that adjusts to you.
           </h1>

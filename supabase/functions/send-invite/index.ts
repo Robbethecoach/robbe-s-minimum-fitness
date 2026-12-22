@@ -19,10 +19,10 @@ Deno.serve(async (req) => {
     const url = `${APP_URL}/invite/${inv.code}`;
     const sent = await sendMail(
       to,
-      `You're invited to Minimum Fitness — ${inv.free_days} days free`,
+      `You're invited to Generalist Fitness — ${inv.free_days} days free`,
       mailLayout(
         "You're in.",
-        `<p>I'd like you to try Minimum Fitness: your training plan, built on my method and adapted to you every week.</p>
+        `<p>I'd like you to try Generalist Fitness: your training plan, built on my method and adapted to you every week.</p>
          <p>Your first <b>${inv.free_days} days are free</b>. No card needed.</p>
          <p>Robbe</p>`,
         { label: 'Activate my account', url },

@@ -325,7 +325,7 @@ const Onboarding = () => {
           <label className="flex items-start gap-3 text-[13px] leading-relaxed">
             <input type="checkbox" checked={healthOk} onChange={(e) => setHealthOk(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[hsl(var(--accent))]" />
             <span>
-              I give explicit consent for Minimum Fitness to process my health data (heart rate, test results, body weight, food, pain, injury,
+              I give explicit consent for Generalist Fitness to process my health data (heart rate, test results, body weight, food, pain, injury,
               cycle and medical flags) to build and adjust my plan, including AI-assisted feedback marked with an AI label. I can withdraw this
               at any time by emailing hello@robbethecoach.com.
             </span>

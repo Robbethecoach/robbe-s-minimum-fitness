@@ -35,7 +35,7 @@ const Index = () => {
               A generalist approach to fitness
             </h1>
             <p className="mt-5 text-[13px] tracking-[0.08em] uppercase font-medium text-muted-foreground animate-fade-in" style={{ animationDelay: '0.2s' }}>
-              The minimum viable workout.
+              Generalist Fitness
             </p>
             <Link
               to="/auth"

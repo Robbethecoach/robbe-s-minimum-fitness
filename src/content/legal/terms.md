@@ -1,10 +1,10 @@
 # Terms of use
 
-These terms are the agreement between you and robbethecoach for using Minimum Fitness. By creating an account you accept them, together with the [privacy policy](/privacy).
+These terms are the agreement between you and robbethecoach for using Generalist Fitness. By creating an account you accept them, together with the [privacy policy](/privacy).
 
 ## The service and who can use it
 
-Minimum Fitness is a training app by Robbe Vandenhoucke, trading as robbethecoach, Gent, Belgium (KBO 0716.876.124, Leo Tertzweillaan 55c, hello@robbethecoach.com). It gives you a weekly training plan, exercise videos and short plan suggestions based on what you log.
+Generalist Fitness is a training app by Robbe Vandenhoucke, trading as robbethecoach, Gent, Belgium (KBO 0716.876.124, Leo Tertzweillaan 55c, hello@robbethecoach.com). It gives you a weekly training plan, exercise videos and short plan suggestions based on what you log.
 
 - **Invite only:** you can only create an account through a personal invite link.
 - **Adults only:** you must be 18 or older.
@@ -15,7 +15,7 @@ You are responsible for keeping your password safe. Tell us straight away if you
 
 ## Health and safety
 
-Minimum Fitness gives general training guidance, not medical advice, diagnosis or treatment. It does not replace a doctor, physiotherapist or dietitian.
+Generalist Fitness gives general training guidance, not medical advice, diagnosis or treatment. It does not replace a doctor, physiotherapist or dietitian.
 
 - **Check first:** if you have a medical condition, an injury, are pregnant, take medication that affects your heart rate, or have not trained in a long time, talk to your doctor before you start.
 - **Train within your limits:** stop an exercise when it hurts, you feel dizzy, short of breath beyond normal effort, or unwell. Pick loads you can control with good technique.
@@ -68,7 +68,7 @@ Members get a personal invite link to share with friends.
 
 - **Liability:** we build the app with care but cannot promise it is always available or free of errors. To the extent the law allows, our liability is limited to the amount you paid in the 12 months before the damage. This limit does not apply to death or personal injury caused by our fault, to intent or gross negligence, or to anything else the law does not let us limit.
 - **Suspension:** we can suspend or close an account that breaks these terms, after a warning where possible. If we close it without your fault, we refund the unused part of your period.
-- **Ending the service:** if we stop Minimum Fitness, we tell you at least 30 days ahead, refund the unused part of your period and let you download your training data.
+- **Ending the service:** if we stop Generalist Fitness, we tell you at least 30 days ahead, refund the unused part of your period and let you download your training data.
 - **Changes to these terms:** we tell you at least 30 days before an important change takes effect. If you do not agree, you can cancel before then and get the unused part of your period back.
 - **Law and disputes:** Belgian law applies. Contact us first so we can solve it together. You can also go to the Belgian Consumer Mediation Service ([consumentenombudsdienst.be](https://consumentenombudsdienst.be)). Courts of Gent have jurisdiction, without taking away your right as a consumer to go to the court of your own place of residence.
 - **Contact:** hello@robbethecoach.com.

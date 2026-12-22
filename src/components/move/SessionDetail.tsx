@@ -142,7 +142,7 @@ const SessionDetail = ({ block, code, title, day, date, completed, onBack, userI
         <button onClick={onBack} className="mb-8 inline-flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.08em] text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} /> Back to your week
         </button>
-        <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-accent">{code} · {day} · Week {weekNumber}</span>
+        <span className="block text-[11px] font-medium uppercase tracking-[0.12em] text-accent">{code} · {day} · Week {weekNumber}</span>
         <h1 className="mt-1 font-serif text-3xl md:text-4xl">{title}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {target.isDeload ? 'Deload week: half the sets, no power, same quality.' : `Main lifts at ${target.label}.`} · ≈ {composed.estimatedMinutes} min

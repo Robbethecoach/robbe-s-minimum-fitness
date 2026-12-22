@@ -27,7 +27,7 @@ const syncSubscription = async (sub: any, fallbackUserId?: string) => {
   const { data: known, error: knownError } = await db.from('memberships').select('user_id').eq('stripe_customer_id', sub.customer).maybeSingle();
   if (knownError) throw knownError;
   const plan = planForPriceId(sub.items?.data?.[0]?.price?.id);
-  // The Stripe account is shared with HONE: leave subscriptions that aren't Minimum Fitness alone.
+  // The Stripe account is shared with HONE: leave subscriptions that aren't Generalist Fitness alone.
   if (!plan && !known) return;
   const userId = known?.user_id ?? sub.metadata?.user_id ?? fallbackUserId;
   if (!userId) return console.warn('No member for customer', sub.customer);
@@ -87,7 +87,7 @@ const rewardReferrer = async (invoice: any) => {
     const txn = await stripe(`customers/${customer}/balance_transactions`, {
       amount: -credit,
       currency: 'eur',
-      description: 'Referral: a friend joined Minimum Fitness',
+      description: 'Referral: a friend joined Generalist Fitness',
       metadata: { referral_reward_id: reward.id },
     }, 'POST', `referral-${reward.id}`);
     await db.from('referral_rewards').update({ stripe_balance_txn: txn.id }).eq('id', reward.id);

@@ -12,7 +12,7 @@ const Legal = ({ doc }: { doc: keyof typeof TEXTS }) => {
   return (
     <main className="mx-auto max-w-2xl px-6 pb-20 pt-24">
       <p className="text-[12px] tracking-[0.12em] uppercase text-muted-foreground">
-        Minimum Fitness · version {LEGAL_VERSION}
+        Generalist Fitness · version {LEGAL_VERSION}
         {hasPlaceholders(text) && ' · draft'}
       </p>
       <article

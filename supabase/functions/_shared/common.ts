@@ -1,10 +1,10 @@
-// Shared helpers for the Minimum Fitness edge functions.
+// Shared helpers for the Generalist Fitness edge functions.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
 export const APP_URL = Deno.env.get('APP_URL') ?? 'https://app.robbethecoach.com';
 
 /**
- * Prices (Stripe product "Minimum Fitness", VAT incl.). Not secret.
+ * Prices (Stripe product prod_VirjIn4tnGcdKy, VAT incl.). Not secret.
  * Founding prices for the first 50 paying members, who keep them; after that new members pay the regular price.
  * `months` = how many "months" one payment covers (4 weeks counts as one), used for the referral credit.
  */
@@ -19,7 +19,7 @@ export const FOUNDING_LIMIT = 50;
 
 export const planForPriceId = (priceId?: string | null): PlanKey | null =>
   (Object.keys(PLANS) as PlanKey[]).find((k) => PLANS[k].priceId === priceId) ?? null;
-/** Customer portal settings branded for Minimum Fitness (the account default is HONE's). */
+/** Customer portal settings branded for Generalist Fitness (the account default is HONE's). */
 export const PORTAL_CONFIG = Deno.env.get('STRIPE_PORTAL_CONFIG') ?? 'bpc_1UhQ0f4rmkZWzqt2yZfEBdEy';
 
 /**
@@ -110,6 +110,6 @@ export const mailLayout = (title: string, body: string, cta?: { label: string; u
     <h1 style="font-family:Georgia,serif;font-style:italic;font-weight:normal;font-size:28px;margin:0 0 16px">${title}</h1>
     <div style="font-size:15px;line-height:1.6">${body}</div>
     ${cta ? `<p style="margin:28px 0 8px"><a href="${cta.url}" style="background:#1f1d1a;color:#ffffff;text-decoration:none;padding:14px 24px;border-radius:8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;display:inline-block">${cta.label}</a></p>` : ''}
-    <p style="font-size:12px;color:#7a746c;margin-top:32px">Minimum Fitness — robbethecoach · Gent</p>
+    <p style="font-size:12px;color:#7a746c;margin-top:32px">Generalist Fitness — robbethecoach · Gent</p>
   </div>
 </div>`;

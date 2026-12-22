@@ -1,4 +1,4 @@
-# RTC APP — The minimum viable workout
+# RTC APP — Generalist Fitness (called "Minimum Fitness" until 22 Dec 2026)
 
 Membership app for the robbethecoach brand. Product brief lives in the claude.ai project "Minimum fitness" (RTC-APP-project-brief.md).
 

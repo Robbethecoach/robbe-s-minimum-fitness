@@ -27,7 +27,7 @@ const ReferralCard = () => {
   if (error || !data) return null;
 
   const url = `${window.location.origin}/invite/${data.code}`;
-  const text = `I train with Minimum Fitness by robbethecoach. Here's a free month for you:`;
+  const text = `I train with Generalist Fitness by robbethecoach. Here's a free month for you:`;
   const canShare = typeof navigator !== 'undefined' && !!navigator.share;
 
   const copy = async () => {
@@ -37,7 +37,7 @@ const ReferralCard = () => {
   };
   const share = async () => {
     try {
-      await navigator.share({ title: 'Minimum Fitness', text, url });
+      await navigator.share({ title: 'Generalist Fitness', text, url });
     } catch {
       /* closed the share sheet */
     }

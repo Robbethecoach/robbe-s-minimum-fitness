@@ -12,7 +12,7 @@ const sign = '<p>Robbe</p>';
 export const MESSAGES = {
   /** Right after the account is made. */
   welcome: (freeDays: number): Message => ({
-    subject: 'Welcome to Minimum Fitness',
+    subject: 'Welcome to Generalist Fitness',
     html: mailLayout(
       'Welcome.',
       `<p>Your ${freeDays} free days have started. Three things to do first:</p>

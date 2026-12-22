@@ -24,7 +24,7 @@ const leave = (token: string) =>
 const confirmMail = (token: string) =>
   mailLayout(
     'Confirm your spot',
-    `<p>One click and you're on the waitlist for the Minimum Fitness beta.</p>
+    `<p>One click and you're on the waitlist for the Generalist Fitness beta.</p>
      <p>The beta opens ${OPENS}. The waitlist goes first, before the 50 founding spots open to everyone.</p>
      <p style="font-size:13px;color:#7a746c">Didn't sign up? Ignore this email and nothing happens.</p>`,
     { label: 'Confirm my spot', url: `${APP_URL}/start?confirm=${token}` },
@@ -45,7 +45,7 @@ const welcomeMail = (token: string, marketing: boolean) =>
 const inviteMail = (code: string, token: string, foundingOpen: boolean) =>
   mailLayout(
     'The beta is open.',
-    `<p>You were on the waitlist, so you go first. This is your personal invite to Minimum Fitness.</p>
+    `<p>You were on the waitlist, so you go first. This is your personal invite to Generalist Fitness.</p>
      <p>Your first <b>${FREE_DAYS} days are free</b>, no card needed. The link works for 30 days and only for this email address.</p>
      ${foundingOpen ? '<p><b>Founding price:</b> the first 50 members pay €49 every 4 weeks and keep that price as long as they stay. After that it\'s €75.</p>' : ''}
      <p>Robbe</p>${leave(token)}`,
@@ -56,8 +56,8 @@ const inviteMail = (code: string, token: string, foundingOpen: boolean) =>
 const deliver = async (db: Db, row: Row, kind: 'confirm' | 'welcome') => {
   try {
     const ok = kind === 'confirm'
-      ? await sendMail(row.email, 'Confirm your spot on the Minimum Fitness waitlist', confirmMail(row.token))
-      : await sendMail(row.email, "You're on the Minimum Fitness waitlist", welcomeMail(row.token, row.marketing_ok));
+      ? await sendMail(row.email, 'Confirm your spot on the Generalist Fitness waitlist', confirmMail(row.token))
+      : await sendMail(row.email, "You're on the Generalist Fitness waitlist", welcomeMail(row.token, row.marketing_ok));
     if (!ok) throw new Error('mail_not_configured');
   } catch (e) {
     console.error('waitlist mail', kind, String(e));
@@ -117,7 +117,7 @@ const inviteBatch = async (db: Db, adminId: string, limit: number) => {
         .insert({ email: row.email, note: 'Waitlist', free_days: FREE_DAYS, max_uses: 1, created_by: adminId }).select('id, code').single();
       if (invError) throw invError;
       inviteId = inv.id;
-      if (!(await sendMail(row.email, 'Your invite to the Minimum Fitness beta', inviteMail(inv.code, row.token, (spots ?? 0) > 0)))) throw new Error('mail_not_configured');
+      if (!(await sendMail(row.email, 'Your invite to the Generalist Fitness beta', inviteMail(inv.code, row.token, (spots ?? 0) > 0)))) throw new Error('mail_not_configured');
     } catch (e) {
       console.error('waitlist invite', String(e));
       if (inviteId) await db.from('invites').delete().eq('id', inviteId);

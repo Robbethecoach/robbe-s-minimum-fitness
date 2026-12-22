@@ -9,7 +9,7 @@ import { DAYS, type PlanContext, type RunPlan, type Weekday, checkPlan, fillTarg
 
 const GOAL_LABEL: Record<string, string> = { '5k': '5 km', '10k': '10 km', half_marathon: 'half marathon', marathon: 'marathon' };
 
-const SYSTEM = `You are the running-plan writer for Minimum Fitness, an evidence-based training app built on Robbe's method.
+const SYSTEM = `You are the running-plan writer for Generalist Fitness, an evidence-based training app built on Robbe's method.
 You write ONE 4-week block (or the number of weeks given) of running for one member. Strength sessions A and B
 (heavy legs: A = squat pattern, B = hinge pattern) and mobility C/D are already fixed in the member's week.
 

@@ -6,7 +6,7 @@ import { callFunction } from '@/lib/functions';
 
 type Check = { valid: boolean; email?: string | null; freeDays?: number; fromFriend?: boolean; error?: string };
 
-/** /invite/:code — the only way to create an account while Minimum Fitness is invite only. */
+/** /invite/:code — the only way to create an account while Generalist Fitness is invite only. */
 const Invite = () => {
   const { code = '' } = useParams();
   const navigate = useNavigate();
@@ -62,7 +62,7 @@ const Invite = () => {
         ) : (
           <>
             <p className="text-center text-[12px] tracking-[0.1em] uppercase text-muted-foreground">{check.fromFriend ? 'A friend invited you' : "You're invited"}</p>
-            <h1 className="mt-3 text-center font-serif italic text-3xl md:text-4xl">Minimum Fitness</h1>
+            <h1 className="mt-3 text-center font-serif italic text-3xl md:text-4xl">Generalist Fitness</h1>
             <p className="mt-4 mb-10 text-center text-sm text-muted-foreground leading-relaxed">
               Your first <span className="text-foreground">{check.freeDays} days are free</span>. No card needed. Create your account to start.
             </p>
