@@ -1,6 +1,6 @@
 // Public: check an invite link, or redeem it by creating the account (sign-ups stay off otherwise).
 import { BETA, admin, betaOn, cors, json } from '../_shared/common.ts';
-import { MESSAGES as MAILS, sendOnce } from '../_shared/lifecycle.ts';
+import * as MAILS from '../_shared/lifecycle.ts';
 
 const MESSAGES: Record<string, string> = {
   invite_invalid: 'This invite link is not valid.',
@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
     }
     // Welcome email right away; a failed mail never blocks the sign-up.
     try {
-      if (trialEnds) await sendOnce(db, created.user.id, cleanEmail, 'welcome', MAILS.welcome(inv.kind === 'beta' ? "You're one of the 25 beta testers. You train for free until 31 January." : `Your ${inv.free_days} free days have started.`));
+      if (trialEnds) await MAILS.sendOnce(db, created.user.id, cleanEmail, 'welcome', MAILS.welcome(inv.kind === 'beta' ? "You're one of the 25 beta testers. You train for free until 31 January." : `Your ${inv.free_days} free days have started.`));
     } catch (e) {
       console.error('welcome mail', e);
     }

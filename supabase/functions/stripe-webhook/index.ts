@@ -1,6 +1,6 @@
 // Stripe → memberships. Verifies the Stripe signature, then mirrors the subscription state.
 import { APP_URL, BETA, admin, mailLayout, planForPriceId, referralCreditCents, sendMail, stripe } from '../_shared/common.ts';
-import { MESSAGES, sendOnce } from '../_shared/lifecycle.ts';
+import * as MAILS from '../_shared/lifecycle.ts';
 
 const TOLERANCE_SEC = 300;
 
@@ -74,7 +74,7 @@ const grantPass = async (session: any) => {
   }
   try {
     const { data: u } = await db.auth.admin.getUserById(userId);
-    if (u.user?.email) await sendOnce(db, userId, u.user.email, 'pass_bought', MESSAGES.passBought(m.beta_tester));
+    if (u.user?.email) await MAILS.sendOnce(db, userId, u.user.email, 'pass_bought', MAILS.passBought(m.beta_tester));
   } catch (e) {
     console.error('pass mail', e); // the payment is saved: a failed mail is no reason to run this again
   }

@@ -9,9 +9,8 @@ export interface Message {
 
 const sign = '<p>Robbe</p>';
 
-export const MESSAGES = {
-  /** Right after the account is made. */
-  welcome: (intro: string): Message => ({
+/** Right after the account is made. */
+export const welcome = (intro: string): Message => ({
     subject: 'Welcome to Generalist Fitness',
     html: mailLayout(
       'Welcome.',
@@ -22,9 +21,9 @@ export const MESSAGES = {
        ${sign}`,
       { label: 'Open the app', url: `${APP_URL}/onboarding` },
     ),
-  }),
-  /** After paying for the 3 blocks. */
-  passBought: (tester: boolean): Message => ({
+});
+/** After paying for the 3 blocks. */
+export const passBought = (tester: boolean): Message => ({
     subject: 'Your 3 blocks are booked',
     html: mailLayout(
       "You're in.",
@@ -34,9 +33,9 @@ export const MESSAGES = {
        ${sign}`,
       { label: 'Open the app', url: `${APP_URL}/today` },
     ),
-  }),
-  /** Founding invite used, not paid after a day. */
-  foundingUnpaid: (): Message => ({
+});
+/** Founding invite used, not paid after a day. */
+export const foundingUnpaid = (): Message => ({
     subject: 'Your founding spot is not confirmed yet',
     html: mailLayout(
       'One step left.',
@@ -45,9 +44,9 @@ export const MESSAGES = {
        ${sign}`,
       { label: 'Confirm my spot', url: `${APP_URL}/membership` },
     ),
-  }),
-  /** Testers without the 3 blocks: two weeks, one week and on the last day of the beta. */
-  betaOffer: (left: 14 | 7 | 1): Message => ({
+});
+/** Testers without the 3 blocks: two weeks, one week and on the last day of the beta. */
+export const betaOffer = (left: 14 | 7 | 1): Message => ({
     subject: left === 14 ? 'Halfway through the beta' : left === 7 ? 'One more week of beta' : 'Today is the last day of the beta',
     html: mailLayout(
       left === 14 ? 'Halfway.' : left === 7 ? 'One more week.' : 'Last day.',
@@ -56,9 +55,9 @@ export const MESSAGES = {
        ${sign}`,
       { label: 'Book 3 blocks', url: `${APP_URL}/membership` },
     ),
-  }),
-  /** The 12 weeks are almost over, no plan chosen yet. */
-  passEnding: (left: 7 | 1): Message => ({
+});
+/** The 12 weeks are almost over, no plan chosen yet. */
+export const passEnding = (left: 7 | 1): Message => ({
     subject: left === 7 ? 'One more week in your 3 blocks' : 'Your 3 blocks end today',
     html: mailLayout(
       left === 7 ? 'One more week.' : 'Last day.',
@@ -67,9 +66,9 @@ export const MESSAGES = {
        ${sign}`,
       { label: 'Keep training', url: `${APP_URL}/membership` },
     ),
-  }),
-  /** Day 1, setup not finished. */
-  onboarding: (): Message => ({
+});
+/** Day 1, setup not finished. */
+export const onboarding = (): Message => ({
     subject: 'Your plan is 3 minutes away',
     html: mailLayout(
       'Three minutes.',
@@ -77,9 +76,9 @@ export const MESSAGES = {
        ${sign}`,
       { label: 'Finish my setup', url: `${APP_URL}/onboarding` },
     ),
-  }),
-  /** Day 3, set up but no session logged. */
-  firstSession: (): Message => ({
+});
+/** Day 3, set up but no session logged. */
+export const firstSession = (): Message => ({
     subject: 'Your first session',
     html: mailLayout(
       'Session A.',
@@ -88,9 +87,9 @@ export const MESSAGES = {
        ${sign}`,
       { label: 'Start session A', url: `${APP_URL}/move` },
     ),
-  }),
-  /** 7 days and 1 day before the free days end, no plan chosen yet. */
-  trialEnding: (daysLeft: 7 | 1, foundingOpen: boolean): Message => ({
+});
+/** 7 days and 1 day before the free days end, no plan chosen yet. */
+export const trialEnding = (daysLeft: 7 | 1, foundingOpen: boolean): Message => ({
     subject: daysLeft === 7 ? 'One more week of free training' : 'Your free days end tomorrow',
     html: mailLayout(
       daysLeft === 7 ? 'One more week.' : 'Tomorrow.',
@@ -100,8 +99,7 @@ export const MESSAGES = {
        ${sign}`,
       { label: 'Keep training', url: `${APP_URL}/membership` },
     ),
-  }),
-};
+});
 
 /** Send a message once: the log row is claimed first, and released again if the send fails. */
 export const sendOnce = async (db: SupabaseClient, userId: string, email: string, key: string, msg: Message) => {

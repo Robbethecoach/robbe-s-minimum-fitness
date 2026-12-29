@@ -17,7 +17,7 @@ const FeedLayout = ({ children }: { children: React.ReactNode }) => (
       <nav className="w-full md:w-60 shrink-0 border-b md:border-b-0 md:border-r border-border px-5 py-6 md:min-h-[calc(100vh-3.5rem)]">
         <p className="font-serif italic text-xl">robbethecoach</p>
         <p className="text-[11px] tracking-[0.14em] uppercase text-muted-foreground mt-1 mb-5">Feed · only you</p>
-        <div className="flex md:flex-col gap-1">
+        <div className="flex flex-wrap md:flex-col md:flex-nowrap gap-1">
           {LINKS.map((l) => (
             <NavLink
               key={l.to}

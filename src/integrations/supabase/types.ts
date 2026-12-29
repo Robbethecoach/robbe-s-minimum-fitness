@@ -850,6 +850,7 @@ export type Database = {
           expires_at: string
           free_days: number
           id: string
+          kind: string
           max_uses: number
           note: string | null
           referrer_id: string | null
@@ -866,6 +867,7 @@ export type Database = {
           expires_at?: string
           free_days?: number
           id?: string
+          kind?: string
           max_uses?: number
           note?: string | null
           referrer_id?: string | null
@@ -881,6 +883,7 @@ export type Database = {
           expires_at?: string
           free_days?: number
           id?: string
+          kind?: string
           max_uses?: number
           note?: string | null
           referrer_id?: string | null
@@ -1007,11 +1010,16 @@ export type Database = {
       }
       memberships: {
         Row: {
+          beta_tester: boolean
           cancel_at_period_end: boolean
           created_at: string
           current_period_end: string | null
           founding_number: number | null
           invite_id: string | null
+          pass_ends_at: string | null
+          pass_paid_at: string | null
+          pass_payment: string | null
+          pass_starts_at: string | null
           plan: string | null
           plan_started_at: string | null
           referred_by: string | null
@@ -1026,11 +1034,16 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          beta_tester?: boolean
           cancel_at_period_end?: boolean
           created_at?: string
           current_period_end?: string | null
           founding_number?: number | null
           invite_id?: string | null
+          pass_ends_at?: string | null
+          pass_paid_at?: string | null
+          pass_payment?: string | null
+          pass_starts_at?: string | null
           plan?: string | null
           plan_started_at?: string | null
           referred_by?: string | null
@@ -1044,11 +1057,16 @@ export type Database = {
           user_id: string
         }
         Update: {
+          beta_tester?: boolean
           cancel_at_period_end?: boolean
           created_at?: string
           current_period_end?: string | null
           founding_number?: number | null
           invite_id?: string | null
+          pass_ends_at?: string | null
+          pass_paid_at?: string | null
+          pass_payment?: string | null
+          pass_starts_at?: string | null
           plan?: string | null
           plan_started_at?: string | null
           referred_by?: string | null
@@ -1663,6 +1681,7 @@ export type Database = {
           goal: string | null
           id: string
           invite_id: string | null
+          invite_kind: string | null
           invited_at: string | null
           mail_attempts: number
           marketing_ok: boolean
@@ -1681,6 +1700,7 @@ export type Database = {
           goal?: string | null
           id?: string
           invite_id?: string | null
+          invite_kind?: string | null
           invited_at?: string | null
           mail_attempts?: number
           marketing_ok?: boolean
@@ -1698,6 +1718,7 @@ export type Database = {
           goal?: string | null
           id?: string
           invite_id?: string | null
+          invite_kind?: string | null
           invited_at?: string | null
           mail_attempts?: number
           marketing_ok?: boolean
@@ -1807,6 +1828,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      beta_ends_at: { Args: Record<PropertyKey, never>; Returns: string }
+      beta_seats_left: { Args: Record<PropertyKey, never>; Returns: number }
       check_cron_token: { Args: { _token: string }; Returns: boolean }
       claim_invite: {
         Args: { _code: string; _email: string }
@@ -1818,6 +1841,7 @@ export type Database = {
           expires_at: string
           free_days: number
           id: string
+          kind: string
           max_uses: number
           note: string | null
           referrer_id: string | null
@@ -1856,6 +1880,15 @@ export type Database = {
       }
       launch_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       release_invite: { Args: { _id: string }; Returns: undefined }
+      waitlist_next: {
+        Args: { _kind: string; _limit: number }
+        Returns: {
+          email: string
+          id: string
+          invited_at: string
+          token: string
+        }[]
+      }
     }
     Enums: {
       app_role: "admin"
