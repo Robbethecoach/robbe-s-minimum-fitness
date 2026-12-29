@@ -1,8 +1,7 @@
-/** Launch calendar and targets from the launch roadmap (decided 3 Dec 2026). */
+/** Launch calendar and targets (beta decided 29 Dec 2026; targets from the roadmap of 3 Dec). */
 export const LAUNCH = {
-  waitlistOpens: '2027-01-04',
-  publicOpens: '2027-01-06',
-  foundingCloses: '2027-02-14',
+  betaStarts: '2027-01-04',
+  betaEnds: '2027-01-31',
   waitlistTarget: 300,
   foundingSpots: 50,
   /** Share of members with access who train twice a week. */
@@ -21,6 +20,10 @@ export interface LaunchStats {
   canceled: number;
   founding_taken: number;
   founding_left: number;
+  beta_testers: number;
+  beta_left: number;
+  /** Bought the 3 blocks (testers and founding). */
+  passes: number;
   onboarded: number;
   trained_twice_week1: number;
   with_access: number;
@@ -48,7 +51,7 @@ export interface FunnelStep {
 export const funnel = (s: LaunchStats): FunnelStep[] => {
   const steps = [
     { key: 'waitlist', label: 'Confirmed on the waitlist', count: s.waitlist_confirmed },
-    { key: 'started', label: 'Started the free days', count: s.members },
+    { key: 'started', label: 'Made an account', count: s.members },
     { key: 'onboarded', label: 'Finished setup', count: s.onboarded },
     { key: 'active', label: 'Trained twice in week 1', count: s.trained_twice_week1 },
     { key: 'paid', label: 'Chose a plan', count: s.plan_chosen },

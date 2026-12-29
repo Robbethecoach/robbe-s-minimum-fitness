@@ -1,5 +1,5 @@
 // Public: check an invite link, or redeem it by creating the account (sign-ups stay off otherwise).
-import { admin, cors, json } from '../_shared/common.ts';
+import { BETA, admin, betaOn, cors, json } from '../_shared/common.ts';
 import { MESSAGES as MAILS, sendOnce } from '../_shared/lifecycle.ts';
 
 const MESSAGES: Record<string, string> = {
@@ -7,6 +7,10 @@ const MESSAGES: Record<string, string> = {
   invite_expired: 'This invite link has expired. Ask Robbe for a new one.',
   invite_used: 'This invite link has already been used.',
   invite_email: 'This invite is for a different email address.',
+  referral_closed: 'Invites from friends open on 1 February, after the beta. You can join the waitlist now.',
+  beta_over: 'The beta has ended.',
+  beta_full: 'All 25 beta spots are taken.',
+  founding_full: 'All 50 founding spots are taken.',
 };
 
 Deno.serve(async (req) => {
@@ -17,11 +21,13 @@ Deno.serve(async (req) => {
     const db = admin();
 
     if (action === 'check') {
-      const { data: inv } = await db.from('invites').select('email, free_days, max_uses, uses, expires_at, revoked, referrer_id').eq('code', code).maybeSingle();
+      const { data: inv } = await db.from('invites').select('email, free_days, max_uses, uses, expires_at, revoked, referrer_id, kind').eq('code', code).maybeSingle();
       if (!inv || inv.revoked) return json({ valid: false, error: MESSAGES.invite_invalid });
       if (new Date(inv.expires_at) < new Date()) return json({ valid: false, error: MESSAGES.invite_expired });
       if (inv.uses >= inv.max_uses) return json({ valid: false, error: MESSAGES.invite_used });
-      return json({ valid: true, email: inv.email, freeDays: inv.free_days, fromFriend: !!inv.referrer_id });
+      if (inv.referrer_id && betaOn()) return json({ valid: false, error: MESSAGES.referral_closed });
+      if (inv.kind === 'beta' && !betaOn()) return json({ valid: false, error: MESSAGES.beta_over });
+      return json({ valid: true, kind: inv.kind, email: inv.email, freeDays: inv.free_days, fromFriend: !!inv.referrer_id });
     }
 
     const cleanEmail = String(email ?? '').trim().toLowerCase();
@@ -41,9 +47,10 @@ Deno.serve(async (req) => {
       return json({ error: exists ? 'There is already an account with this email. Sign in instead.' : 'Could not create the account. Try again.' }, 400);
     }
 
-    const trialEnds = new Date(Date.now() + inv.free_days * 86400000).toISOString();
+    // Testers train free until the beta ends. Founding members get in once their 3 blocks are paid.
+    const trialEnds = inv.kind === 'founding' ? null : inv.kind === 'beta' ? BETA.ends : new Date(Date.now() + inv.free_days * 86400000).toISOString();
     const { error: memberError } = await db.from('memberships').insert({
-      user_id: created.user.id, status: 'trial', trial_ends_at: trialEnds, invite_id: inv.id, referred_by: inv.referrer_id ?? null,
+      user_id: created.user.id, status: trialEnds ? 'trial' : 'canceled', trial_ends_at: trialEnds, beta_tester: inv.kind === 'beta', invite_id: inv.id, referred_by: inv.referrer_id ?? null,
     });
     if (memberError) throw memberError;
     if (inv.referrer_id) {
@@ -51,12 +58,12 @@ Deno.serve(async (req) => {
     }
     // Welcome email right away; a failed mail never blocks the sign-up.
     try {
-      await sendOnce(db, created.user.id, cleanEmail, 'welcome', MAILS.welcome(inv.free_days));
+      if (trialEnds) await sendOnce(db, created.user.id, cleanEmail, 'welcome', MAILS.welcome(inv.kind === 'beta' ? "You're one of the 25 beta testers. You train for free until 31 January." : `Your ${inv.free_days} free days have started.`));
     } catch (e) {
       console.error('welcome mail', e);
     }
 
-    return json({ ok: true, trialEndsAt: trialEnds });
+    return json({ ok: true, trialEndsAt: trialEnds, kind: inv.kind });
   } catch (e) {
     console.error(e);
     return json({ error: 'Something went wrong. Try again.' }, 500);

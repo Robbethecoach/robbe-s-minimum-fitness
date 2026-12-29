@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { callFunction } from '@/lib/functions';
+import { BETA } from '@/lib/beta';
+import { FOUNDING_LIMIT, euros } from '@/lib/membership';
 
-/** When the beta opens. The exact date follows by email; keep in step with OPENS in functions/waitlist. */
-export const OPENS_LABEL = 'in January';
+// The same offer is in the emails: functions/waitlist and functions/_shared/lifecycle.ts.
 
 const GOALS = [
   { key: 'strength', label: 'Get stronger' },
@@ -119,11 +120,14 @@ const Start = () => {
 
         <section className="order-2 md:order-none md:col-start-2 md:row-span-2 md:row-start-1 md:pt-4">
           <div className="rounded-2xl border border-border bg-card p-6 md:p-8">
-            <p className="text-[12px] tracking-[0.12em] uppercase text-accent">50 founding spots</p>
-            <p className="mt-2 font-serif italic text-3xl">€49 every 4 weeks</p>
+            <p className="text-[12px] tracking-[0.12em] uppercase text-accent">Beta · starts {BETA.startLabel}</p>
+            <p className="mt-2 font-serif italic text-3xl">The first {BETA.seats} train free</p>
             <p className="mt-3 text-[14px] leading-relaxed text-muted-foreground">
-              The beta opens {OPENS_LABEL}, and the waitlist gets in 48 hours early. Start with 14 free days, no card needed.
-              Founding members keep their price as long as they stay; after 50 it's €75.
+              4 weeks, until {BETA.lastDayLabel}. No card needed. Spots go in order of sign-up.
+            </p>
+            <p className="mt-3 text-[14px] leading-relaxed text-muted-foreground">
+              <span className="text-foreground">Then {FOUNDING_LIMIT} founding spots: {euros(BETA.passCents)} for 12 weeks.</span> You pay once, train
+              along in the beta for free, and your 12 weeks run from {BETA.passStartLabel} to {BETA.passEndLabel}. Nothing renews.
             </p>
 
             <div className="mt-6 border-t border-border pt-6">
@@ -140,7 +144,7 @@ const Start = () => {
                 <div role="status">
                   <p className="font-serif italic text-2xl">You're on the list</p>
                   <p className="mt-2 text-[14px] leading-relaxed text-muted-foreground">
-                    The beta opens {OPENS_LABEL}. You get your personal invite by email, 48 hours before anyone else.
+                    The beta starts {BETA.startLabel}. You get your personal invite by email, in order of sign-up.
                   </p>
                 </div>
               ) : status === 'left' ? (
@@ -169,7 +173,7 @@ const Start = () => {
                   />
                   <label className="flex items-start gap-3 text-[13px] leading-relaxed text-muted-foreground">
                     <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[hsl(var(--accent))]" />
-                    <span>Also send me a few short emails on the method before the beta opens (optional).</span>
+                    <span>Also send me a few short emails on the method before the beta starts (optional).</span>
                   </label>
                   {error && <p className="text-sm text-destructive">{error}</p>}
                   <button type="submit" disabled={status === 'sending'}

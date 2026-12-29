@@ -1,10 +1,9 @@
 // Waitlist for the beta. Public: join (double opt-in), confirm, unsubscribe.
 // Admin: invite the next people in line. Cron (every 10 min): resend emails that failed or hit the daily mail limit.
-import { APP_URL, admin, cors, json, mailLayout, sendMail, userFrom } from '../_shared/common.ts';
+import { APP_URL, BETA, admin, betaOn, cors, json, mailLayout, sendMail, userFrom } from '../_shared/common.ts';
 
 const GOALS = ['strength', 'running', 'pain_free'];
-const OPENS = 'in January';
-const FREE_DAYS = 14;
+const HOLD_DAYS = 3; // how long a beta spot is kept for someone who was invited
 const MAX_ATTEMPTS = 30;
 const RESEND_AFTER_MS = 2 * 60_000;
 const clean = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '') || null;
@@ -25,7 +24,7 @@ const confirmMail = (token: string) =>
   mailLayout(
     'Confirm your spot',
     `<p>One click and you're on the waitlist for the Generalist Fitness beta.</p>
-     <p>The beta opens ${OPENS}. The waitlist goes first, before the 50 founding spots open to everyone.</p>
+     <p>The beta starts on Monday 4 January. The first 25 train free, in order of sign-up.</p>
      <p style="font-size:13px;color:#7a746c">Didn't sign up? Ignore this email and nothing happens.</p>`,
     { label: 'Confirm my spot', url: `${APP_URL}/start?confirm=${token}` },
   );
@@ -34,23 +33,36 @@ const welcomeMail = (token: string, marketing: boolean) =>
   mailLayout(
     "You're on the list",
     `<p>Thanks for joining. Here's what happens next.</p>
-     <p><b>The beta opens ${OPENS}.</b> You get a personal invite by email, 48 hours before anyone else. You start with ${FREE_DAYS} free days, no card needed.</p>
+     <p><b>The beta runs from Monday 4 to 31 January.</b> Invites go out in order of sign-up.</p>
+     <p><b>The first 25</b> test the app for free. No card needed.</p>
+     <p><b>After that there are 50 founding spots.</b> You pay €100 once for 3 blocks of 4 weeks, from 1 February to 25 April, and you train along in the beta for free until then. It stops by itself.</p>
      <p><b>It's a beta:</b> the app works, and it will change while you use it.</p>
-     <p><b>Founding price:</b> the first 50 members pay €49 every 4 weeks (or €250 for 6 months) and keep that price as long as they stay. After that it's €75.</p>
      <p><b>What you get:</b> a training plan for 3 to 6 days a week that adjusts to your focus and your own numbers. A new 4-week block every month, built on my method.</p>
-     ${marketing ? "<p>Until the beta opens I'll send you a few short emails on how the method works. No spam.</p>" : ''}
+     ${marketing ? "<p>Until the beta starts I'll send you a few short emails on how the method works. No spam.</p>" : ''}
      <p>Robbe</p>${leave(token)}`,
   );
 
-const inviteMail = (code: string, token: string, foundingOpen: boolean) =>
-  mailLayout(
-    'The beta is open.',
-    `<p>You were on the waitlist, so you go first. This is your personal invite to Generalist Fitness.</p>
-     <p>Your first <b>${FREE_DAYS} days are free</b>, no card needed. The link works for 30 days and only for this email address.</p>
-     ${foundingOpen ? '<p><b>Founding price:</b> the first 50 members pay €49 every 4 weeks and keep that price as long as they stay. After that it\'s €75.</p>' : ''}
+type Kind = 'beta' | 'founding';
+const inviteMail = (kind: Kind, code: string, token: string) =>
+  kind === 'beta'
+    ? mailLayout(
+      "You're one of the 25.",
+      `<p>You were early on the waitlist, so you get one of the 25 beta spots.</p>
+     <p>You train for <b>free until 31 January</b>, no card needed. I keep your spot for ${HOLD_DAYS} days; after that it goes to the next person.</p>
+     <p>It's a beta: the app works, and it will change while you use it.</p>
      <p>Robbe</p>${leave(token)}`,
-    { label: 'Activate my account', url: `${APP_URL}/invite/${code}` },
-  );
+      { label: 'Claim my beta spot', url: `${APP_URL}/invite/${code}` },
+    )
+    : mailLayout(
+      'Your founding spot.',
+      `<p>The 25 free beta spots are taken. You can still get in now, with one of the 50 founding spots.</p>
+     <p><b>€100, one time:</b> 3 blocks of 4 weeks, from 1 February to 25 April. It stops by itself.</p>
+     <p><b>Start today:</b> once you have paid, you train along in the beta for free until 31 January.</p>
+     <p>After your 3 blocks you can go on at the founding price: €49 every 4 weeks or €250 for 6 months.</p>
+     <p>The spots go to whoever pays first. This link only works for this email address.</p>
+     <p>Robbe</p>${leave(token)}`,
+      { label: 'Take my founding spot', url: `${APP_URL}/invite/${code}` },
+    );
 
 /** Send the confirm or welcome email and note the result. Never throws: the cron job retries what failed. */
 const deliver = async (db: Db, row: Row, kind: 'confirm' | 'welcome') => {
@@ -100,28 +112,33 @@ const retry = async (db: Db) => {
   return { sent, failed };
 };
 
-/** Invite the longest-waiting confirmed people. Each person is claimed first, so nobody gets two invites. */
-const inviteBatch = async (db: Db, adminId: string, limit: number) => {
-  const { data: rows, error } = await db.from('waitlist').select(COLS)
-    .not('confirmed_at', 'is', null).is('unsubscribed_at', null).is('invited_at', null).order('confirmed_at').limit(limit);
+/** Invite the longest-waiting confirmed people. Each person is claimed first, so nobody gets the same invite twice. */
+const inviteBatch = async (db: Db, adminId: string, kind: Kind, limit: number) => {
+  const { data: left, error: leftError } = await db.rpc(kind === 'beta' ? 'beta_seats_left' : 'founding_spots_left');
+  if (leftError) throw leftError;
+  if (!left) return { sent: 0, stopped: false, full: true };
+  const { data: rows, error } = await db.rpc('waitlist_next', { _kind: kind, _limit: kind === 'beta' ? Math.min(limit, left) : limit });
   if (error) throw error;
-  const { data: spots } = await db.rpc('founding_spots_left');
   let sent = 0;
   let stopped = false;
-  for (const row of rows as Row[]) {
-    const { data: claimed } = await db.from('waitlist').update({ invited_at: now() }).eq('id', row.id).is('invited_at', null).is('unsubscribed_at', null).select('id');
+  for (const row of (rows ?? []) as { id: string; email: string; token: string; invited_at: string | null }[]) {
+    const mine = db.from('waitlist').update({ invited_at: now(), invite_kind: kind }).eq('id', row.id).is('unsubscribed_at', null);
+    const { data: claimed } = await (row.invited_at ? mine.eq('invited_at', row.invited_at) : mine.is('invited_at', null)).select('id');
     if (!claimed?.length) continue;
     let inviteId: string | null = null;
     try {
-      const { data: inv, error: invError } = await db.from('invites')
-        .insert({ email: row.email, note: 'Waitlist', free_days: FREE_DAYS, max_uses: 1, created_by: adminId }).select('id, code').single();
+      const { data: inv, error: invError } = await db.from('invites').insert({
+        email: row.email, note: 'Waitlist', kind, free_days: 0, max_uses: 1, created_by: adminId,
+        expires_at: kind === 'beta' ? new Date(Date.now() + HOLD_DAYS * 86400000).toISOString() : BETA.ends,
+      }).select('id, code').single();
       if (invError) throw invError;
       inviteId = inv.id;
-      if (!(await sendMail(row.email, 'Your invite to the Generalist Fitness beta', inviteMail(inv.code, row.token, (spots ?? 0) > 0)))) throw new Error('mail_not_configured');
+      const subject = kind === 'beta' ? 'You have a free beta spot at Generalist Fitness' : 'Your founding spot at Generalist Fitness';
+      if (!(await sendMail(row.email, subject, inviteMail(kind, inv.code, row.token)))) throw new Error('mail_not_configured');
     } catch (e) {
       console.error('waitlist invite', String(e));
       if (inviteId) await db.from('invites').delete().eq('id', inviteId);
-      await db.from('waitlist').update({ invited_at: null }).eq('id', row.id);
+      await db.from('waitlist').update({ invited_at: row.invited_at, invite_kind: row.invited_at ? 'beta' : null }).eq('id', row.id);
       stopped = true;
       break;
     }
@@ -130,7 +147,7 @@ const inviteBatch = async (db: Db, adminId: string, limit: number) => {
     if (linkError) console.error('waitlist invite link', linkError);
     await db.from('invites').update({ sent_at: now() }).eq('id', inviteId);
   }
-  return { sent, stopped };
+  return { sent, stopped, full: false };
 };
 
 Deno.serve(async (req) => {
@@ -152,7 +169,9 @@ Deno.serve(async (req) => {
       if (!user || !isAdmin) return json({ error: 'Not allowed.' }, 403);
       const limit = Number(body.limit);
       if (!Number.isInteger(limit) || limit < 1 || limit > 100) return json({ error: 'Invite between 1 and 100 people at a time.' }, 400);
-      return json(await inviteBatch(db, user.id, limit));
+      if (body.kind !== 'beta' && body.kind !== 'founding') return json({ error: 'Choose beta or founding.' }, 400);
+      if (!betaOn()) return json({ error: 'The beta is over: these invites are closed.' }, 400);
+      return json(await inviteBatch(db, user.id, body.kind, limit));
     }
 
     if (body.action === 'confirm' || body.action === 'unsubscribe') {

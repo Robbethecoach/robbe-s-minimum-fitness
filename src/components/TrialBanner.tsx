@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { useMembership } from '@/hooks/useMembership';
+import { BETA } from '@/lib/beta';
 
 /** Slim reminder in the last week of the free days (and when a payment failed). */
 const TrialBanner = () => {
-  const { state } = useMembership();
+  const { state, membership } = useMembership();
   const { pathname } = useLocation();
   const [hidden, setHidden] = useState(() => {
     try { return sessionStorage.getItem('trial-banner-hidden') === '1'; } catch { return false; }
@@ -13,7 +14,8 @@ const TrialBanner = () => {
   if (hidden || !state || pathname === '/membership' || pathname.startsWith('/feed') || pathname.startsWith('/invite') || pathname === '/start') return null;
 
   const text =
-    state.kind === 'trial' && state.daysLeft <= 7 ? `${state.daysLeft} free ${state.daysLeft === 1 ? 'day' : 'days'} left`
+    state.kind === 'trial' && membership?.beta_tester ? (state.daysLeft <= 7 ? `Free until ${BETA.lastDayLabel}` : null)
+    : state.kind === 'trial' && state.daysLeft <= 7 ? `${state.daysLeft} free ${state.daysLeft === 1 ? 'day' : 'days'} left`
     : state.kind === 'past_due' ? 'Your last payment failed'
     : null;
   if (!text) return null;

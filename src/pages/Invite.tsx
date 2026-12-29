@@ -3,8 +3,10 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { callFunction } from '@/lib/functions';
+import { BETA } from '@/lib/beta';
+import { euros } from '@/lib/membership';
 
-type Check = { valid: boolean; email?: string | null; freeDays?: number; fromFriend?: boolean; error?: string };
+type Check = { valid: boolean; kind?: 'standard' | 'beta' | 'founding'; email?: string | null; freeDays?: number; fromFriend?: boolean; error?: string };
 
 /** /invite/:code — the only way to create an account while Generalist Fitness is invite only. */
 const Invite = () => {
@@ -38,7 +40,7 @@ const Invite = () => {
       const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
       if (signInError) throw signInError;
       await queryClient.invalidateQueries({ queryKey: ['membership'] });
-      navigate('/onboarding');
+      navigate(check?.kind === 'founding' ? '/membership' : '/onboarding');
     } catch (err) {
       setError((err as Error).message);
       setLoading(false);
@@ -61,10 +63,16 @@ const Invite = () => {
           </div>
         ) : (
           <>
-            <p className="text-center text-[12px] tracking-[0.1em] uppercase text-muted-foreground">{check.fromFriend ? 'A friend invited you' : "You're invited"}</p>
+            <p className="text-center text-[12px] tracking-[0.1em] uppercase text-muted-foreground">{check.kind === 'beta' ? 'Beta tester' : check.kind === 'founding' ? 'Founding spot' : check.fromFriend ? 'A friend invited you' : "You're invited"}</p>
             <h1 className="mt-3 text-center font-serif italic text-3xl md:text-4xl">Generalist Fitness</h1>
             <p className="mt-4 mb-10 text-center text-sm text-muted-foreground leading-relaxed">
-              Your first <span className="text-foreground">{check.freeDays} days are free</span>. No card needed. Create your account to start.
+              {check.kind === 'beta' ? (
+                <>You train for <span className="text-foreground">free until {BETA.lastDayLabel}</span>. No card needed. Create your account to start.</>
+              ) : check.kind === 'founding' ? (
+                <><span className="text-foreground">{euros(BETA.passCents)}, one time</span>: 3 blocks from {BETA.passStartLabel} to {BETA.passEndLabel}. Pay after this step and train along in the beta for free until then.</>
+              ) : (
+                <>Your first <span className="text-foreground">{check.freeDays} days are free</span>. No card needed. Create your account to start.</>
+              )}
             </p>
             <form onSubmit={submit} className="flex flex-col gap-5">
               <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)}
@@ -76,7 +84,7 @@ const Invite = () => {
               {error && <p className="text-sm text-destructive">{error}</p>}
               <button type="submit" disabled={loading}
                 className="bg-primary text-primary-foreground px-8 py-[14px] text-[13px] font-medium tracking-[0.08em] uppercase transition-colors hover:bg-foreground/90 disabled:opacity-40 rounded-lg">
-                {loading ? '...' : 'Start my free days'}
+                {loading ? '...' : check.kind === 'beta' ? 'Join the beta' : check.kind === 'founding' ? 'Continue to payment' : 'Start my free days'}
               </button>
               <p className="text-center text-[12px] leading-relaxed text-muted-foreground">
                 By creating an account you confirm you are 18 or older and agree to the{' '}

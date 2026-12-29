@@ -2,10 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { LAUNCH, type LaunchStats, daysUntil, funnel } from '@/lib/launch';
+import { BETA } from '@/lib/beta';
 import FeedLayout from './FeedLayout';
 
 const PLAN_LABEL: Record<string, string> = {
-  'founding-4w': '€49 / 4 weeks', 'founding-6m': '€250 / 6 months', 'regular-4w': '€75 / 4 weeks', 'regular-6m': '€400 / 6 months',
+  'founding-4w': '€49 / 4 weeks', 'founding-6m': '€250 / 6 months', 'regular-4w': '€75 / 4 weeks', 'regular-6m': '€400 / 6 months', 'beta-12w': '€100 / 3 blocks',
 };
 
 /** Feed › Launch: the numbers for the Monday review, from waitlist to paying members. */
@@ -22,13 +23,13 @@ const FeedLaunch = () => {
 
   const tile = 'rounded-xl border border-border bg-card p-4';
   const label = 'text-[11px] tracking-[0.08em] uppercase text-muted-foreground';
-  const toLaunch = daysUntil(LAUNCH.waitlistOpens);
-  const toClose = daysUntil(LAUNCH.foundingCloses);
+  const toLaunch = daysUntil(LAUNCH.betaStarts);
+  const toClose = daysUntil(LAUNCH.betaEnds);
   const countdown =
-    toLaunch > 0 ? `${toLaunch} days until the waitlist opens (Mon 4 Jan)`
-    : toLaunch === 0 ? 'Launch day: the waitlist opens today'
-    : toClose >= 0 ? `Founding phase: ${toClose} days left (closes Sun 14 Feb or at 50)`
-    : 'Founding phase closed';
+    toLaunch > 0 ? `${toLaunch} days until the beta starts (Mon 4 Jan)`
+    : toLaunch === 0 ? 'The beta starts today'
+    : toClose >= 0 ? `Beta: ${toClose} days left (ends Sun 31 Jan)`
+    : 'The beta has ended';
 
   return (
     <FeedLayout>
@@ -51,9 +52,9 @@ const FeedLaunch = () => {
               <p className="text-[12px] text-muted-foreground">{s.founding_left} left</p>
             </div>
             <div className={tile}>
-              <p className={label}>In free days</p>
-              <p className="mt-1 text-2xl">{s.in_free_days}</p>
-              <p className="text-[12px] text-muted-foreground">{s.free_days_ended} ended without a plan</p>
+              <p className={label}>Beta testers</p>
+              <p className="mt-1 text-2xl">{s.beta_testers} <span className="text-sm text-muted-foreground">/ {BETA.seats}</span></p>
+              <p className="text-[12px] text-muted-foreground">{s.beta_left} still to give out</p>
             </div>
             <div className={tile}>
               <p className={label}>Weekly active</p>
@@ -88,7 +89,7 @@ const FeedLaunch = () => {
               })}
             </ul>
             <p className="mt-3 text-[12px] text-muted-foreground">
-              Highlighted: the step that predicts paying. Targets: 50% start, 90% setup, 75% train twice, 50% choose a plan. Testers count as started without being on the waitlist.
+              Highlighted: the step that predicts paying. Targets: 50% start, 90% setup, 75% train twice, 50% choose a plan. The 3 blocks count as a plan. Testers count as started without being on the waitlist.
             </p>
           </div>
 
@@ -125,7 +126,7 @@ const FeedLaunch = () => {
           {/* Members */}
           <div className="grid gap-3 md:grid-cols-3">
             <div className={tile}><p className={label}>Paying now</p><p className="mt-1 text-2xl">{s.paying}</p></div>
-            <div className={tile}><p className={label}>Chose a plan (ever)</p><p className="mt-1 text-2xl">{s.plan_chosen}</p></div>
+            <div className={tile}><p className={label}>Bought 3 blocks (€100)</p><p className="mt-1 text-2xl">{s.passes}</p></div>
             <div className={tile}><p className={label}>Cancelled</p><p className="mt-1 text-2xl">{s.canceled}</p></div>
           </div>
 
@@ -136,10 +137,10 @@ const FeedLaunch = () => {
               {s.founders.map((f) => (
                 <li key={f.number} className="flex flex-wrap justify-between gap-2 py-2">
                   <span><span className="mr-3 tabular-nums text-muted-foreground">#{f.number}</span>{f.email}</span>
-                  <span className="text-[12px] text-muted-foreground">{f.plan ? PLAN_LABEL[f.plan] ?? f.plan : 'plan pending'} · {f.status === 'active' ? 'active' : f.status}</span>
+                  <span className="text-[12px] text-muted-foreground">{f.plan ? PLAN_LABEL[f.plan] ?? f.plan : 'plan pending'} · {f.plan === 'beta-12w' ? 'paid' : f.status}</span>
                 </li>
               ))}
-              {!s.founders.length && <li className="py-2 text-muted-foreground">No founding members yet. Number 1 is whoever chooses a plan first.</li>}
+              {!s.founders.length && <li className="py-2 text-muted-foreground">No founding members yet. Number 1 is whoever pays first.</li>}
             </ul>
           </div>
         </div>

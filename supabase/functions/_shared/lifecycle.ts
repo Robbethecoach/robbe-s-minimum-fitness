@@ -11,16 +11,61 @@ const sign = '<p>Robbe</p>';
 
 export const MESSAGES = {
   /** Right after the account is made. */
-  welcome: (freeDays: number): Message => ({
+  welcome: (intro: string): Message => ({
     subject: 'Welcome to Generalist Fitness',
     html: mailLayout(
       'Welcome.',
-      `<p>Your ${freeDays} free days have started. Three things to do first:</p>
+      `<p>${intro} Three things to do first:</p>
        <p><b>1. Put the app on your home screen.</b> iPhone: open app.robbethecoach.com in Safari, tap Share, then "Add to Home Screen". Android: open it in Chrome, tap the menu, then "Install app".</p>
        <p><b>2. Finish your setup.</b> Your focus, your days and a few health questions. About 3 minutes; your plan is built from it.</p>
        <p><b>3. Do your first session.</b> Week 1 is your baseline: train at an easy-to-moderate effort and log every set. From week 2 the app gives you weights from your own numbers.</p>
        ${sign}`,
       { label: 'Open the app', url: `${APP_URL}/onboarding` },
+    ),
+  }),
+  /** After paying for the 3 blocks. */
+  passBought: (tester: boolean): Message => ({
+    subject: 'Your 3 blocks are booked',
+    html: mailLayout(
+      "You're in.",
+      `<p>Thanks for your payment. Your 12 weeks run from <b>1 February to 25 April</b>. They stop by themselves: nothing renews.</p>
+       <p>${tester ? 'Until 31 January you train on for free in the beta, just like now.' : 'You can start today: until 31 January you train along in the beta for free.'}</p>
+       <p>First time here? Put the app on your home screen, then finish your setup. That takes about 3 minutes.</p>
+       ${sign}`,
+      { label: 'Open the app', url: `${APP_URL}/today` },
+    ),
+  }),
+  /** Founding invite used, not paid after a day. */
+  foundingUnpaid: (): Message => ({
+    subject: 'Your founding spot is not confirmed yet',
+    html: mailLayout(
+      'One step left.',
+      `<p>Your account is ready, but your founding spot counts from your payment.</p>
+       <p><b>€100, one time:</b> 3 blocks of 4 weeks, from 1 February to 25 April. Until then you train along in the beta for free.</p>
+       ${sign}`,
+      { label: 'Confirm my spot', url: `${APP_URL}/membership` },
+    ),
+  }),
+  /** Testers without the 3 blocks: two weeks, one week and on the last day of the beta. */
+  betaOffer: (left: 14 | 7 | 1): Message => ({
+    subject: left === 14 ? 'Halfway through the beta' : left === 7 ? 'One more week of beta' : 'Today is the last day of the beta',
+    html: mailLayout(
+      left === 14 ? 'Halfway.' : left === 7 ? 'One more week.' : 'Last day.',
+      `<p>The beta ${left === 1 ? 'ends tonight' : 'ends on 31 January'}. Want to keep training? Testers can book the next 3 blocks for <b>€100, one time</b>.</p>
+       <p>That's 12 weeks, from 1 February to 25 April. It stops by itself, and your plan and your numbers carry on. This offer ends together with the beta.</p>
+       ${sign}`,
+      { label: 'Book 3 blocks', url: `${APP_URL}/membership` },
+    ),
+  }),
+  /** The 12 weeks are almost over, no plan chosen yet. */
+  passEnding: (left: 7 | 1): Message => ({
+    subject: left === 7 ? 'One more week in your 3 blocks' : 'Your 3 blocks end today',
+    html: mailLayout(
+      left === 7 ? 'One more week.' : 'Last day.',
+      `<p>Your 12 weeks ${left === 7 ? 'end on 25 April' : 'end tonight'}. Nothing renews by itself.</p>
+       <p>Want to go on? You keep the founding price: €49 every 4 weeks or €250 for 6 months. The first payment is on 26 April.</p>
+       ${sign}`,
+      { label: 'Keep training', url: `${APP_URL}/membership` },
     ),
   }),
   /** Day 1, setup not finished. */

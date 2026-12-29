@@ -4,10 +4,19 @@ import { format } from 'date-fns';
 import { Check, Copy, Mail } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { callFunction } from '@/lib/functions';
-import { DEFAULT_FREE_DAYS } from '@/lib/membership';
+import { DEFAULT_FREE_DAYS, euros } from '@/lib/membership';
+import { BETA, betaOn } from '@/lib/beta';
 import FeedLayout from './FeedLayout';
 
+type Kind = 'standard' | 'beta' | 'founding';
+const KINDS: { value: Kind; label: string; hint: string }[] = [
+  { value: 'beta', label: 'Beta tester', hint: `Free until ${BETA.lastDayLabel}. Counts as one of the ${BETA.seats}.` },
+  { value: 'founding', label: 'Founding', hint: `Pays ${euros(BETA.passCents)} once for 3 blocks, then gets in right away.` },
+  { value: 'standard', label: 'Free days', hint: 'Outside the beta offer: free days you choose yourself.' },
+];
+
 interface InviteRow {
+  kind: Kind;
   id: string;
   code: string;
   email: string | null;
@@ -43,6 +52,7 @@ const FeedInvites = () => {
   const [email, setEmail] = useState('');
   const [note, setNote] = useState('');
   const [freeDays, setFreeDays] = useState(String(DEFAULT_FREE_DAYS));
+  const [kind, setKind] = useState<Kind>(betaOn() ? 'beta' : 'standard');
   const [group, setGroup] = useState(false);
   const [maxUses, setMaxUses] = useState('10');
   const [copied, setCopied] = useState<string | null>(null);
@@ -75,15 +85,20 @@ const FeedInvites = () => {
 
   const create = useMutation({
     mutationFn: async () => {
-      const days = Number(freeDays);
+      const days = kind === 'standard' ? Number(freeDays) : 0;
       if (!Number.isInteger(days) || days < 0 || days > 365) throw new Error('Free days: a whole number between 0 and 365.');
       const uses = group ? Number(maxUses) : 1;
       if (!Number.isInteger(uses) || uses < 1 || uses > 1000) throw new Error('Number of people: between 1 and 1000.');
       const cleanEmail = group ? null : email.trim().toLowerCase() || null;
       if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) throw new Error('That email address doesn’t look right.');
+      if (kind === 'beta') {
+        const { data: left, error: leftError } = await supabase.rpc('beta_seats_left');
+        if (leftError) throw leftError;
+        if (uses > left) throw new Error(left ? `Only ${left} beta ${left === 1 ? 'spot' : 'spots'} left.` : `All ${BETA.seats} beta spots are taken or reserved.`);
+      }
       const { data, error } = await supabase
         .from('invites')
-        .insert({ email: cleanEmail, note: note.trim() || null, free_days: days, max_uses: uses })
+        .insert({ kind, email: cleanEmail, note: note.trim() || null, free_days: days, max_uses: uses })
         .select()
         .single();
       if (error) throw error;
@@ -144,6 +159,19 @@ const FeedInvites = () => {
             </button>
           ))}
         </div>
+        {betaOn() && (
+          <div className="mb-4">
+            <div className="flex flex-wrap gap-2">
+              {KINDS.map((k) => (
+                <button key={k.value} type="button" aria-pressed={kind === k.value} onClick={() => setKind(k.value)}
+                  className={`rounded-full border px-3 py-1.5 text-[12px] ${kind === k.value ? 'border-foreground bg-foreground text-background' : 'border-border text-muted-foreground'}`}>
+                  {k.label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-[12px] text-muted-foreground">{KINDS.find((k) => k.value === kind)!.hint}</p>
+          </div>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           {!group ? (
             <label className={`${label} sm:col-span-2`}>Email (optional: locks the link to this person)
@@ -154,7 +182,7 @@ const FeedInvites = () => {
               <input inputMode="numeric" value={maxUses} onChange={(e) => setMaxUses(e.target.value)} className={input} />
             </label>
           )}
-          <label className={label}>Free days
+          {kind === 'standard' && <label className={label}>Free days
             <input inputMode="numeric" value={freeDays} onChange={(e) => setFreeDays(e.target.value)} className={input} />
             <span className="mt-1.5 flex gap-2">
               {[{ d: 14, t: 'Member · 14' }, { d: 28, t: 'Tester · 28' }].map(({ d, t }) => (
@@ -164,12 +192,12 @@ const FeedInvites = () => {
                 </button>
               ))}
             </span>
-          </label>
+          </label>}
           <label className={`${label} ${group ? '' : 'sm:col-span-1'}`}>Note (only you see it)
             <input value={note} onChange={(e) => setNote(e.target.value)} className={input} placeholder={group ? 'Zweet Club December' : 'Sarah, from the studio'} />
           </label>
         </div>
-        <p className="mt-3 text-[12px] text-muted-foreground">The link works for 30 days. No card needed during the free days.</p>
+        <p className="mt-3 text-[12px] text-muted-foreground">The link works for 30 days.</p>
         <button onClick={() => create.mutate()} disabled={create.isPending}
           className="mt-4 w-full rounded-lg bg-primary px-4 py-3 text-[12px] font-medium tracking-[0.08em] uppercase text-primary-foreground disabled:opacity-40">
           {create.isPending ? '...' : 'Create link'}
@@ -188,7 +216,7 @@ const FeedInvites = () => {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm">{i.email ?? (i.max_uses > 1 ? `Group · ${i.max_uses} people` : 'Anyone with the link')}</p>
                 <p className="truncate text-[12px] text-muted-foreground">
-                  {i.note ? `${i.note} · ` : ''}{i.free_days} days free · made {format(new Date(i.created_at), 'd MMM')}{i.sent_at ? ` · emailed ${format(new Date(i.sent_at), 'd MMM')}` : ''}
+                  {i.note ? `${i.note} · ` : ''}{i.kind === 'beta' ? 'beta tester' : i.kind === 'founding' ? 'founding' : `${i.free_days} days free`} · made {format(new Date(i.created_at), 'd MMM')}{i.sent_at ? ` · emailed ${format(new Date(i.sent_at), 'd MMM')}` : ''}
                 </p>
               </div>
               <span className={`rounded-full px-2.5 py-1 text-[11px] uppercase tracking-[0.06em] ${open ? 'bg-accent/15 text-foreground' : 'bg-muted text-muted-foreground'}`}>{status}</span>

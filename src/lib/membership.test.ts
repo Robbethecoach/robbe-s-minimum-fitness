@@ -22,6 +22,16 @@ describe('membership access', () => {
   it('keeps access while a payment is being retried', () => {
     expect(hasAccess(accessState({ ...base, status: 'past_due' }, false, now))).toBe(true);
   });
+  it('lets someone with the 3 blocks in until the last day, whatever the free days say', () => {
+    const pass = { ...base, status: 'canceled', pass_ends_at: '2027-04-25T22:00:00Z' };
+    expect(accessState(pass, false, new Date('2027-01-05T08:00:00Z')).kind).toBe('pass');
+    expect(accessState({ ...pass, status: 'trial', trial_ends_at: '2027-01-31T23:00:00Z' }, false, now).kind).toBe('pass');
+    expect(accessState(pass, false, new Date('2027-04-25T21:59:00Z'))).toMatchObject({ kind: 'pass', daysLeft: 1 });
+    expect(hasAccess(accessState(pass, false, new Date('2027-04-25T22:01:00Z')))).toBe(false);
+  });
+  it('keeps a founding member out until the payment', () => {
+    expect(hasAccess(accessState({ ...base, status: 'canceled', pass_ends_at: null }, false, now))).toBe(false);
+  });
   it('no membership means no access', () => {
     expect(hasAccess(accessState(null, false, now))).toBe(false);
   });

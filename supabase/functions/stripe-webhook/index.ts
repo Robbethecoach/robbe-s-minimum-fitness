@@ -1,5 +1,6 @@
 // Stripe → memberships. Verifies the Stripe signature, then mirrors the subscription state.
-import { APP_URL, admin, mailLayout, planForPriceId, referralCreditCents, sendMail, stripe } from '../_shared/common.ts';
+import { APP_URL, BETA, admin, mailLayout, planForPriceId, referralCreditCents, sendMail, stripe } from '../_shared/common.ts';
+import { MESSAGES, sendOnce } from '../_shared/lifecycle.ts';
 
 const TOLERANCE_SEC = 300;
 
@@ -50,6 +51,43 @@ const syncSubscription = async (sub: any, fallbackUserId?: string) => {
     updated_at: new Date().toISOString(),
   });
   if (error?.code === '23503') return console.warn('Account no longer exists for customer', sub.customer);
+  if (error) throw error;
+};
+
+/** The 3 blocks (€100, one payment): access right away, the paid weeks run from the end of the beta. */
+// deno-lint-ignore no-explicit-any
+const grantPass = async (session: any) => {
+  if (session.metadata?.pass !== 'beta-12w' || session.payment_status === 'unpaid') return; // "unpaid": wait for async_payment_succeeded
+  const db = admin();
+  const userId = session.metadata.user_id;
+  const payment = session.payment_intent ?? session.id; // a 100% promotion code has no payment
+  const { data: m, error } = await db.from('memberships').select('user_id, beta_tester, pass_payment').eq('user_id', userId).maybeSingle();
+  if (error) throw error;
+  if (!m) return console.error('Paid pass without an account: refund by hand', userId, payment);
+  if (m.pass_payment && m.pass_payment !== payment) return console.error('Pass paid twice: refund by hand', userId, payment);
+  if (!m.pass_payment) {
+    const { error: saveError } = await db.from('memberships').update({
+      pass_paid_at: new Date().toISOString(), pass_starts_at: BETA.ends, pass_ends_at: BETA.passEnds, pass_payment: payment,
+      plan: 'beta-12w', stripe_customer_id: session.customer, updated_at: new Date().toISOString(),
+    }).eq('user_id', userId);
+    if (saveError) throw saveError;
+  }
+  try {
+    const { data: u } = await db.auth.admin.getUserById(userId);
+    if (u.user?.email) await sendOnce(db, userId, u.user.email, 'pass_bought', MESSAGES.passBought(m.beta_tester));
+  } catch (e) {
+    console.error('pass mail', e); // the payment is saved: a failed mail is no reason to run this again
+  }
+};
+
+/** A full refund closes the pass and frees the founding spot. */
+// deno-lint-ignore no-explicit-any
+const undoPass = async (charge: any) => {
+  if (!charge.refunded || !charge.payment_intent) return;
+  const { error } = await admin().from('memberships').update({
+    pass_paid_at: null, pass_starts_at: null, pass_ends_at: null, pass_payment: null, founding_number: null, plan: null, plan_started_at: null,
+    updated_at: new Date().toISOString(),
+  }).eq('pass_payment', charge.payment_intent).is('stripe_subscription_id', null);
   if (error) throw error;
 };
 
@@ -121,6 +159,13 @@ Deno.serve(async (req) => {
         if (obj.mode === 'subscription' && obj.subscription) {
           await syncSubscription(await stripe(`subscriptions/${obj.subscription}`, undefined, 'GET'), obj.client_reference_id);
         }
+        if (obj.mode === 'payment') await grantPass(obj);
+        break;
+      case 'checkout.session.async_payment_succeeded':
+        if (obj.mode === 'payment') await grantPass(obj);
+        break;
+      case 'charge.refunded':
+        await undoPass(obj);
         break;
       case 'customer.subscription.created':
       case 'customer.subscription.updated':

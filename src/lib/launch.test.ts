@@ -3,7 +3,7 @@ import { type LaunchStats, daysUntil, funnel } from './launch';
 
 const stats = (o: Partial<LaunchStats>): LaunchStats => ({
   waitlist_confirmed: 0, waitlist_pending: 0, waitlist_last_24h: 0, members: 0, in_free_days: 0, free_days_ended: 0,
-  plan_chosen: 0, paying: 0, canceled: 0, founding_taken: 0, founding_left: 50, onboarded: 0, trained_twice_week1: 0,
+  plan_chosen: 0, paying: 0, canceled: 0, founding_taken: 0, founding_left: 50, beta_testers: 0, beta_left: 25, passes: 0, onboarded: 0, trained_twice_week1: 0,
   with_access: 0, weekly_active: 0, by_day: [], founders: [], ...o,
 });
 

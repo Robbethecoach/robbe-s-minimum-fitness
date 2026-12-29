@@ -14,6 +14,17 @@ export const PLANS = {
   'regular-4w': { priceId: 'price_1UhXTO4rmkZWzqt2dycDb3bu', cents: 7500, months: 1 },
   'regular-6m': { priceId: 'price_1UhXaB4rmkZWzqt2SFgtHecz', cents: 40000, months: 6 },
 } as const;
+/**
+ * The beta (29 Dec): free 4–31 January for 25 testers; 50 founding spots pay €100 once for 3 blocks (12 weeks from
+ * 1 February) and train along right away. Keep in step with src/lib/beta.ts and public.beta_ends_at().
+ */
+export const BETA = {
+  seats: 25,
+  ends: '2027-01-31T23:00:00Z',
+  passEnds: '2027-04-25T22:00:00Z',
+  passPriceId: 'price_1Us3oj4rmkZWzqt2kaHmrNrk',
+};
+export const betaOn = () => Date.now() < Date.parse(BETA.ends);
 export type PlanKey = keyof typeof PLANS;
 export const FOUNDING_LIMIT = 50;
 

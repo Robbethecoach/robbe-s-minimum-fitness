@@ -57,6 +57,8 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         navigateFallback: "/index.html",
+        // The waitlist page always comes from the network, so nobody sees an old offer.
+        navigateFallbackDenylist: [/^\/start/],
         globPatterns: ["**/*.{js,css,html,png,svg,ico,woff2,ttf}"],
         globIgnores: ["og-image.png", "start.html", "auth.html", "privacy.html", "terms.html", "404.html"],
         // Member data always comes fresh from Supabase: never served from the cache.

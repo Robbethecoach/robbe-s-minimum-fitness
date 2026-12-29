@@ -17,13 +17,19 @@ Deno.serve(async (req) => {
     if (!to) return json({ error: 'This invite has no email address.' }, 400);
 
     const url = `${APP_URL}/invite/${inv.code}`;
+    const beta = inv.kind === 'beta';
+    const founding = inv.kind === 'founding';
     const sent = await sendMail(
       to,
-      `You're invited to Generalist Fitness — ${inv.free_days} days free`,
+      beta ? "You're a beta tester for Generalist Fitness" : founding ? 'Your founding spot at Generalist Fitness' : `You're invited to Generalist Fitness — ${inv.free_days} days free`,
       mailLayout(
         "You're in.",
         `<p>I'd like you to try Generalist Fitness: your training plan, built on my method and adapted to you every week.</p>
-         <p>Your first <b>${inv.free_days} days are free</b>. No card needed.</p>
+         ${beta
+            ? '<p>You train for <b>free until 31 January</b>. No card needed.</p>'
+            : founding
+            ? '<p><b>€100, one time:</b> 3 blocks of 4 weeks, from 1 February to 25 April. Once you have paid, you train along in the beta for free until then.</p>'
+            : `<p>Your first <b>${inv.free_days} days are free</b>. No card needed.</p>`}
          <p>Robbe</p>`,
         { label: 'Activate my account', url },
       ),

@@ -34,6 +34,10 @@ export interface MembershipRow {
   stripe_subscription_id: string | null;
   /** #1–#50 for the first members who chose a plan (set by the database). */
   founding_number?: number | null;
+  /** One of the 25 free beta testers. */
+  beta_tester?: boolean;
+  /** The 3 blocks bought during the beta: access from the payment until this moment. */
+  pass_ends_at?: string | null;
 }
 
 export type AccessState =
@@ -41,6 +45,7 @@ export type AccessState =
   | { kind: 'trial'; daysLeft: number; endsAt: Date }
   | { kind: 'paid'; renewsAt: Date | null; cancelling: boolean }
   | { kind: 'past_due' }
+  | { kind: 'pass'; daysLeft: number; endsAt: Date }
   | { kind: 'ending'; endsAt: Date }
   | { kind: 'none' };
 
@@ -52,6 +57,10 @@ export const accessState = (m: MembershipRow | null | undefined, isAdmin: boolea
     return { kind: 'paid', renewsAt: m.current_period_end ? new Date(m.current_period_end) : null, cancelling: m.cancel_at_period_end };
   }
   if (m.status === 'past_due') return { kind: 'past_due' };
+  if (m.pass_ends_at && new Date(m.pass_ends_at) > now) {
+    const endsAt = new Date(m.pass_ends_at);
+    return { kind: 'pass', endsAt, daysLeft: Math.max(1, Math.ceil((endsAt.getTime() - now.getTime()) / 86400000)) };
+  }
   if (m.status === 'trial' && m.trial_ends_at && new Date(m.trial_ends_at) > now) {
     const endsAt = new Date(m.trial_ends_at);
     return { kind: 'trial', endsAt, daysLeft: Math.max(1, Math.ceil((endsAt.getTime() - now.getTime()) / 86400000)) };
