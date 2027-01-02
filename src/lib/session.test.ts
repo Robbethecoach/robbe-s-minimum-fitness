@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { composeSession, focusLabel, pairSupersets, type Placement } from './session';
+import { composeSession, estimateSeconds, focusLabel, pairSupersets, type Placement } from './session';
 
 const p = (over: Partial<Placement> & Pick<Placement, 'id' | 'name'>): Placement => ({
   sets: 3,
@@ -104,5 +104,27 @@ describe('focusLabel', () => {
     expect(focusLabel({ quality: 'strength', region: 'lower' })).toBe('Lower body strength');
     expect(focusLabel({ quality: 'power', region: 'lower' })).toBe('Lower body power');
     expect(focusLabel({ quality: 'mobility', region: 'upper' })).toBe('Mobility · upper body');
+  });
+});
+
+describe('estimateSeconds', () => {
+  // Strength accessory: 75 s rest between sets, 4 s per rep.
+  const seconds = (unit: Placement['unit'], reps: string) =>
+    estimateSeconds(p({ id: 'x', name: 'x', unit, reps }), { sets: 1, reps } as never) - 75;
+
+  it('reads a dose in seconds per side as time, for both sides', () => {
+    expect(seconds('per_side', '45–60 s')).toBe(105);
+    expect(seconds('per_side', '20–30 s')).toBe(50);
+  });
+
+  it('reads a carry in metres as about 1 m per second', () => {
+    expect(seconds('per_side', '30–40 m')).toBe(70);
+    expect(seconds('reps', '30–40 m')).toBe(35);
+  });
+
+  it('keeps counting plain reps and plain seconds as before', () => {
+    expect(seconds('per_side', '8–10')).toBe(72);
+    expect(seconds('reps', '8–10')).toBe(36);
+    expect(seconds('seconds', '45–60')).toBe(52.5);
   });
 });

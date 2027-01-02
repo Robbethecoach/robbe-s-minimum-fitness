@@ -114,6 +114,9 @@ const repsNumber = (reps: string): number => {
 
 const workSeconds = (p: Placement, reps: string, t: Timing = DEFAULT_TIMING) => {
   const n = repsNumber(reps);
+  const sides = p.unit === 'per_side' ? 2 : 1;
+  // The dose can carry its own unit: "45–60 s" is time, "30–40 m" a carry at about 1 m per second.
+  if (/\d\s*(s|sec|m)\b/i.test(reps)) return n * sides;
   if (p.unit === 'seconds') return n;
   if (p.unit === 'per_side') return n * t.secondsPerRep * 2;
   return n * t.secondsPerRep;
