@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
     }
     content.push({ type: 'text', text: [`Meal: ${log.meal}.`, log.note ? `Member's note: ${log.note}` : 'No note, photo only.'].filter(Boolean).join('\n') });
 
-    const e = await askJson<Estimate>({ model: MODEL_FAST, system: SYSTEM, content, maxTokens: 400 });
+    const e = await askJson<Estimate>({ model: MODEL_FAST, system: SYSTEM, content, maxTokens: 1500 });
     const lowHigh = (a: unknown, b: unknown, max: number) => {
       const lo = clampInt(a, max), hi = clampInt(b, max);
       return [Math.min(lo, hi), Math.max(lo, hi)];

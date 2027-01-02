@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
       const facts = { habits_only: habitsOnly, goal: p?.goal ?? 'unknown', diet: p?.diet ?? 'omnivore', numbers: habitsOnly ? undefined : numbers, adjustment };
 
       const r = await askJson<{ verdict: string; worked: string[]; went_wrong: string[]; focus: string }>({
-        model: MODEL_REVIEW, system: SYSTEM, maxTokens: 900,
+        model: MODEL_REVIEW, system: SYSTEM, maxTokens: 2500,
         content: [{ type: 'text', text: `Facts: ${JSON.stringify(facts)}\n\nDiary (week of ${weekStart}):\n${diary}` }],
       });
       const { error } = await db.from('fuel_reviews').upsert({

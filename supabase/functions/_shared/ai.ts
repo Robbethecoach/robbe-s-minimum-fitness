@@ -10,27 +10,41 @@ type Block =
 
 export const aiConfigured = () => !!Deno.env.get('ANTHROPIC_API_KEY');
 
-/** Ask for one JSON object and parse it. Throws on API errors or unparsable output. */
+/**
+ * Ask for one JSON object and parse it. Throws on API errors or unparsable output.
+ * An answer that is cut off or isn't JSON is asked once more with double the room.
+ */
 export const askJson = async <T>(opts: { model: string; system: string; content: Block[]; maxTokens?: number }): Promise<T> => {
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) throw new Error('ai_not_configured');
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({
-      model: opts.model,
-      max_tokens: opts.maxTokens ?? 1200,
-      system: opts.system,
-      messages: [{ role: 'user', content: opts.content }],
-    }),
-  });
-  const body = await res.json();
-  if (!res.ok) throw new Error(`ai_${res.status}: ${body?.error?.message ?? 'error'}`);
-  const text: string = (body.content ?? []).filter((b: { type: string }) => b.type === 'text').map((b: { text: string }) => b.text).join('');
-  const start = text.indexOf('{');
-  const end = text.lastIndexOf('}');
-  if (start < 0 || end < start) throw new Error('ai_no_json');
-  return JSON.parse(text.slice(start, end + 1)) as T;
+  let maxTokens = opts.maxTokens ?? 1200;
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: opts.model,
+        max_tokens: maxTokens,
+        system: opts.system,
+        messages: [{ role: 'user', content: opts.content }],
+      }),
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(`ai_${res.status}: ${body?.error?.message ?? 'error'}`);
+    const text: string = (body.content ?? []).filter((b: { type: string }) => b.type === 'text').map((b: { text: string }) => b.text).join('');
+    const start = text.indexOf('{');
+    const end = text.lastIndexOf('}');
+    try {
+      if (start < 0 || end < start) throw new Error('no_json');
+      return JSON.parse(text.slice(start, end + 1)) as T;
+    } catch {
+      // Only the shape of the answer is logged, never what the member wrote.
+      const blocks = (body.content ?? []).map((b: { type: string }) => b.type).join(',');
+      console.warn(`askJson attempt ${attempt}: stop=${body.stop_reason} out=${body.usage?.output_tokens} max=${maxTokens} blocks=${blocks} chars=${text.length}`);
+      if (attempt >= 2) throw new Error('ai_no_json');
+      maxTokens *= 2;
+    }
+  }
 };
 
 /** Base64 of a Uint8Array without blowing the stack on big photos. */
